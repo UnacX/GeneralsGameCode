@@ -130,6 +130,8 @@ public:
 	Real getResolutionFontAdjustment();
 
 	Bool getShowMoneyPerMinute() const;
+	// TheSuperHackers-fork @feature Smooth object motion between logic frames, on by default. Ported from sav-labs/GeneralsX #16.
+	Bool getSmoothMotion() const;
 
 	Real getGameWindowTransitionSpeedMultiplier() const;
 };

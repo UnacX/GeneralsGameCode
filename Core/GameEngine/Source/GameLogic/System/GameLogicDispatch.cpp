@@ -890,6 +890,18 @@ bool GameLogic::onNewGame(MAYBE_UNUSED GameMessage *msg)
 		DEBUG_LOG(("Setting max FPS limit to %d FPS", maxFPS));
 		TheFramePacer->setFramesPerSecondLimit(maxFPS);
 		TheWritableGlobalData->m_useFpsLimit = true;
+
+		// TheSuperHackers-fork @tweak Smooth motion. Ported from sav-labs/GeneralsX #12.
+		// The match FPS argument is the game speed (Skirmish slider, replay header, usually 30).
+		// Retail tied logic to render, so raising the render limit in game (Ctrl + Numpad Plus)
+		// also sped up the game. Pace the logic at the game speed instead, so the render rate can
+		// go higher and draw smooth motion in between. Network games are paced by the network.
+		// Logic frames stay discrete, so the simulation and replay CRCs are unchanged.
+		if (TheNetwork == nullptr)
+		{
+			TheFramePacer->setLogicTimeScaleFps(maxFPS);
+			TheFramePacer->enableLogicTimeScale(TRUE);
+		}
 	}
 
 	// prepare for new game

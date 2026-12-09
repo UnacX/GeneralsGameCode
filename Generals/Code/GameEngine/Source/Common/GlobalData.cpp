@@ -540,6 +540,8 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "BaseStatsDir",								INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_baseStatsDir ) },
 	{ "LocalMOTDPath",							INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_MOTDPath ) },
 	{ "ExtraLogging",								INI::parseBool,				nullptr,			offsetof( GlobalData, m_extraLogging ) },
+	// TheSuperHackers-fork @feature Smooth object motion between logic frames, on by default. Ported from sav-labs/GeneralsX #16.
+	{ "SmoothMotion",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_smoothMotion ) },
 #endif
 
 	{ nullptr,					nullptr,						nullptr,						0 }
@@ -957,6 +959,8 @@ GlobalData::GlobalData()
 	m_playerInfoListFontSize = 8;
 
 	m_showMoneyPerMinute = FALSE;
+	// TheSuperHackers-fork @feature Smooth object motion between logic frames, on by default. Ported from sav-labs/GeneralsX #16.
+	m_smoothMotion = TRUE;
 	m_allowMoneyPerMinuteForPlayer = FALSE;
 
 	m_gameWindowTransitionSpeedMultiplier = 1.0f;
@@ -1220,6 +1224,8 @@ void GlobalData::parseGameDataDefinition( INI* ini )
 	TheWritableGlobalData->m_gameTimeFontSize = optionPref.getGameTimeFontSize();
 	TheWritableGlobalData->m_playerInfoListFontSize = optionPref.getPlayerInfoListFontSize();
 	TheWritableGlobalData->m_showMoneyPerMinute = optionPref.getShowMoneyPerMinute();
+	// TheSuperHackers-fork @feature Smooth object motion between logic frames, on by default. Ported from sav-labs/GeneralsX #16.
+	TheWritableGlobalData->m_smoothMotion = optionPref.getSmoothMotion();
 	TheWritableGlobalData->m_gameWindowTransitionSpeedMultiplier = optionPref.getGameWindowTransitionSpeedMultiplier();
 
 	TheWritableGlobalData->m_antiAliasLevel = optionPref.getAntiAliasing();

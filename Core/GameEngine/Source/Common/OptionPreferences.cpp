@@ -886,6 +886,20 @@ Real OptionPreferences::getResolutionFontAdjustment()
 	return fontScale;
 }
 
+// TheSuperHackers-fork @feature Smooth object motion between logic frames, on by default. Ported from sav-labs/GeneralsX #16.
+Bool OptionPreferences::getSmoothMotion() const
+{
+	OptionPreferences::const_iterator it = find("SmoothMotion");
+	if (it == end())
+		return TheGlobalData->m_smoothMotion;
+
+	if (stricmp(it->second.str(), "yes") == 0)
+	{
+		return TRUE;
+	}
+	return FALSE;
+}
+
 Bool OptionPreferences::getShowMoneyPerMinute() const
 {
 	OptionPreferences::const_iterator it = find("ShowMoneyPerMinute");
