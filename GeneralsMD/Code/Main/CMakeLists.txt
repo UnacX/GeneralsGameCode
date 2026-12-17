@@ -27,6 +27,15 @@ if(MSVC)
     target_link_options(z_generals PRIVATE "/NODEFAULTLIB:libci.lib")
 endif()
 
+# Fork: let the 32-bit game use up to 4 GB of memory instead of 2 GB, like the
+# 4GB patch that GenPatcher applies to the original exe. Big mods such as
+# ShockWave can run out of memory in long games without it.
+if(MSVC)
+    target_link_options(z_generals PRIVATE "/LARGEADDRESSAWARE")
+elseif(MINGW)
+    target_link_options(z_generals PRIVATE "-Wl,--large-address-aware")
+endif()
+
 target_include_directories(z_generals PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
