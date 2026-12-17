@@ -617,7 +617,10 @@ GlobalData::GlobalData()
 #endif
 
 #ifdef DEBUG_CRASHING
-	m_debugIgnoreAsserts = FALSE;
+	// Fork: the logging build is played in real network games, often started by GameRanger,
+	// which can't pass -ignoreAsserts. Asserts are still written to the log, but never stop
+	// the game with a dialog, also in windowed mode.
+	m_debugIgnoreAsserts = TRUE;
 #endif
 
 #ifdef DEBUG_STACKTRACE
