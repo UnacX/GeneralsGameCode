@@ -30,6 +30,7 @@
 
 #include "Common/GameEngine.h"
 #include "Common/Xfer.h"
+#include "GameClient/CameraControls.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/View.h"
@@ -202,12 +203,21 @@ void View::setHeightAboveGround(Real z)
 	// if our zoom is limited, we will stay within a predefined distance from the terrain
 	if( m_zoomLimited )
 	{
-		m_heightAboveGround = clamp(m_minHeightAboveGround, z, m_maxHeightAboveGround);
+		m_heightAboveGround = clamp(m_minHeightAboveGround, z, getUserMaxHeightAboveGround());
 	}
 	else
 	{
 		m_heightAboveGround = z;
 	}
+}
+
+// TheSuperHackers @feature The player can zoom out further than the original limit.
+Real View::getUserMaxHeightAboveGround() const
+{
+	if (!m_isUserControlled)
+		return m_maxHeightAboveGround;
+
+	return m_maxHeightAboveGround * cameracontrols::getMaxZoomOutFactor();
 }
 
 /**

@@ -52,6 +52,7 @@
 #include "Common/PlayerList.h"
 #include "Common/Player.h"
 
+#include "GameClient/CameraControls.h"
 #include "GameClient/Color.h"
 #include "GameClient/CommandXlat.h"
 #include "GameClient/Drawable.h"
@@ -630,7 +631,7 @@ Bool W3DView::isWithinCameraAreaConstraints() const
 Bool W3DView::isWithinCameraHeightConstraints() const
 {
 	const Bool isAboveMinHeight = m_currentHeightAboveGround >= m_minHeightAboveGround;
-	const Bool isBelowMaxHeight = m_currentHeightAboveGround <= m_maxHeightAboveGround;
+	const Bool isBelowMaxHeight = m_currentHeightAboveGround <= getUserMaxHeightAboveGround();
 	return isAboveMinHeight && (isBelowMaxHeight || !TheGlobalData->m_enforceMaxCameraHeight);
 }
 
@@ -2274,8 +2275,9 @@ void W3DView::setZoom(Real z)
 void W3DView::setZoomToDefault()
 {
 	// default zoom has to be max, otherwise players will just zoom to max always
-	m_heightAboveGround = m_maxHeightAboveGround;
-	m_zoom = getMaxZoom(m_pos.x, m_pos.y);
+	// TheSuperHackers @tweak For the player this is now their extended zoom limit.
+	m_heightAboveGround = getUserMaxHeightAboveGround();
+	m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
 
 	stopDoingScriptedCamera();
 	m_CameraArrivedAtWaypointOnPathFlag = false;
@@ -3391,8 +3393,21 @@ void W3DView::setUserControlled(Bool value)
 	if (m_isUserControlled != value)
 	{
 		m_isUserControlled = value;
+
+		// TheSuperHackers @tweak Scripted cameras start within the original height limit, even when
+		// the player had zoomed out further, so that cutscenes look as their authors made them.
+		const Bool isTooHigh = !value && m_heightAboveGround > m_maxHeightAboveGround;
+		if (isTooHigh)
+		{
+			m_heightAboveGround = m_maxHeightAboveGround;
+			m_cameraAreaConstraintsValid = false;
+			m_recalcCamera = true;
+		}
 #if PRESERVE_RETAIL_SCRIPTED_CAMERA
 		m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
+#else
+		if (isTooHigh)
+			m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
 #endif
 	}
 }
@@ -3720,7 +3735,12 @@ bool W3DView::getDesiredTerrainDrawSize(ICoord2D &dimensions) const
 
 	const Real cameraPitch = asin(fabs(m_3DCamera->Get_Forward_Dir().Z));
 
-	if (cameraPitch > ViewDefaultLowPitchRadians || !m_isUserControlled)
+	// TheSuperHackers @tweak A higher camera sees more ground, so draw the larger terrain area to
+	// keep the screen edges filled. Chosen by the setting and not by the current height, to avoid
+	// rebuilding the terrain while zooming.
+	const Bool isExtendedZoom = cameracontrols::getMaxZoomOutFactor() > 1.2f;
+
+	if ((cameraPitch > ViewDefaultLowPitchRadians && !isExtendedZoom) || !m_isUserControlled)
 	{
 		// TheSuperHackers @info The scripted camera always uses the regular draw sizes
 		// and uses terrain oversize if it needs to enlarge.
