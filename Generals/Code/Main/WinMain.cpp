@@ -61,6 +61,7 @@
 #include "Win32Device/GameClient/Win32Mouse.h"
 #include "Win32Device/Common/Win32GameEngine.h"
 #include "Common/version.h"
+#include "GameClient/BorderlessWindow.h"
 #include "BuildVersion.h"
 #include "GeneratedVersion.h"
 #include "resource.h"
@@ -319,7 +320,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message,
 			//-------------------------------------------------------------------------
 			case WM_NCHITTEST:
 				// Prevent the user from selecting the menu in fullscreen mode
-				if( !TheGlobalData->m_windowed )
+				if( !TheGlobalData->m_windowed || borderless::isActive() )
 					return HTCLIENT;
 				break;
 
@@ -358,7 +359,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message,
 					case SC_SIZE:
 					case SC_MAXIMIZE:
 					case SC_MONITORPOWER:
-						if( !TheGlobalData->m_windowed )
+						if( !TheGlobalData->m_windowed || borderless::isActive() )
 							return 1;
 						break;
 				}
@@ -696,6 +697,11 @@ static Bool initializeAppWindows( HINSTANCE hInstance, Int nCmdShow, Bool runWin
 	Int startWidth = DEFAULT_DISPLAY_WIDTH,
 			startHeight = DEFAULT_DISPLAY_HEIGHT;
 
+	// TheSuperHackers @feature A borderless window covers the whole screen at its current resolution.
+	const Bool runBorderless = borderless::isActive();
+	if (runBorderless)
+		runWindowed = true;
+
 	// register the window class
 
   WNDCLASS wndClass = { CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS, WndProc, 0, 0, hInstance,
@@ -707,10 +713,15 @@ static Bool initializeAppWindows( HINSTANCE hInstance, Int nCmdShow, Bool runWin
 
    // Create our main window
 	windowStyle =  WS_POPUP|WS_VISIBLE;
-	if (runWindowed)
+	if (runBorderless)
+		windowStyle |= WS_MINIMIZEBOX | WS_SYSMENU;
+	else if (runWindowed)
 		windowStyle |= WS_MINIMIZEBOX | WS_SYSMENU | WS_DLGFRAME | WS_CAPTION;
 	else
 		windowStyle |= WS_EX_TOPMOST | WS_SYSMENU;
+
+	if (runBorderless)
+		borderless::getScreenSize(&startWidth, &startHeight);
 
 	RECT rect;
 	rect.left = 0;
@@ -718,7 +729,7 @@ static Bool initializeAppWindows( HINSTANCE hInstance, Int nCmdShow, Bool runWin
 	rect.right = startWidth;
 	rect.bottom = startHeight;
 	AdjustWindowRect (&rect, windowStyle, FALSE);
-	if (runWindowed) {
+	if (runWindowed && !runBorderless) {
 		// Makes the normal debug 800x600 window center in the screen.
 		startWidth = DEFAULT_DISPLAY_WIDTH;
 		startHeight= DEFAULT_DISPLAY_HEIGHT;

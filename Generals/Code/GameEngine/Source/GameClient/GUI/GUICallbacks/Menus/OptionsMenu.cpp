@@ -42,6 +42,7 @@
 #include "Common/Registry.h"
 #include "Common/version.h"
 
+#include "GameClient/BorderlessWindow.h"
 #include "GameClient/ClientInstance.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/InGameUI.h"
@@ -1216,6 +1217,11 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	}
 
 	GadgetComboBoxSetSelectedPos( comboBoxResolution, selectedResIndex );
+
+	// TheSuperHackers @feature A borderless window has the resolution of the screen, so there is nothing to choose.
+	// A disabled box is not applied, which also keeps the saved fullscreen resolution.
+	if (comboBoxResolution)
+		comboBoxResolution->winEnable(!borderless::isActive());
 
 	// set the display detail
 	// TheSuperHackers @tweak xezon 24/09/2025 The Detail Combo Box now has the same value order as StaticGameLODLevel for simplicity.

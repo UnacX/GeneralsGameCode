@@ -35,6 +35,7 @@
 #include "WW3D2/ww3d.h"
 #include "WW3D2/texturefilter.h"
 
+#include "GameClient/BorderlessWindow.h"
 #include "Common/GlobalData.h"
 
 #define DEFINE_TERRAIN_LOD_NAMES
@@ -1242,6 +1243,14 @@ void GlobalData::parseGameDataDefinition( INI* ini )
 
 	Int xres,yres;
 	optionPref.getResolution(&xres, &yres);
+
+	// TheSuperHackers @feature A borderless window always uses the resolution of the screen.
+	// The resolution saved in Options.ini is kept for fullscreen mode.
+	if (borderless::isActive())
+	{
+		borderless::getScreenSize(&xres, &yres);
+		TheWritableGlobalData->m_windowed = TRUE;
+	}
 
 	TheWritableGlobalData->m_xResolution = xres;
 	TheWritableGlobalData->m_yResolution = yres;
