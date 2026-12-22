@@ -126,6 +126,7 @@ public:
 	Real			m_resolutionFontSizeAdjustment;
 	Real			m_userResolutionFontSizeAdjustment;
 	ResolutionFontSizeMethod m_resolutionFontSizeMethod;
+	Bool			m_highResolutionTextScale; ///< Let the capped Classic method keep growing above 1080p
 	StringList m_localFonts; // List of the font filenames that are in our local directory
 };
 

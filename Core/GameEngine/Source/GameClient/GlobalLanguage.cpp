@@ -135,6 +135,7 @@ GlobalLanguage::GlobalLanguage()
 	m_militaryCaptionDelayMS = 750;
 
 	m_userResolutionFontSizeAdjustment = -1.0f;
+	m_highResolutionTextScale = TRUE;
 }
 
 GlobalLanguage::~GlobalLanguage()
@@ -177,6 +178,7 @@ void GlobalLanguage::init()
 	// override values with user preferences
 	OptionPreferences optionPref;
 	m_userResolutionFontSizeAdjustment = optionPref.getResolutionFontAdjustment();
+	m_highResolutionTextScale = optionPref.getHighResolutionTextScaleEnabled();
 }
 
 void GlobalLanguage::reset()
@@ -283,7 +285,17 @@ Int GlobalLanguage::adjustFontSize(Int theFontSize)
 	// TheSuperHackers @todo This function is called very often.
 	// Therefore cache the adjustFactor on resolution change to not recompute it on every call.
 	const Real resolutionScaler = getResolutionFontSizeAdjustment();
-	const Real adjustFactor = getResolutionFontSizeScale(m_resolutionFontSizeMethod, resolutionScaler);
+	Real adjustFactor = getResolutionFontSizeScale(m_resolutionFontSizeMethod, resolutionScaler);
+
+	// TheSuperHackers @tweak The Classic method stops growing at 2x, which makes text half as large
+	// on a 2160p screen as on a 1080p screen. It is forced by the 'Control Bar Pro' add-on, so keep
+	// its 1080p proportions by also scaling with the screen height. 1080p and 1200p do not change.
+	const Int height = TheDisplay->getHeight();
+	if (m_highResolutionTextScale && m_resolutionFontSizeMethod == ResolutionFontSizeMethod_Classic && height >= 1440)
+	{
+		adjustFactor *= height / 1080.0f;
+	}
+
 	const Int pointSize = REAL_TO_INT_FLOOR(theFontSize * adjustFactor);
 
 	return pointSize;
