@@ -1,32 +1,12 @@
 # Better controls: player guide
 
-This version of Zero Hour adds WASD camera movement, a smoother camera, more
-zoom out, a few hotkeys and larger text on high resolution screens. It also fits
-itself to your screen.
+This version of Zero Hour adds a smoother camera, more zoom out, a few hotkeys
+and larger text on high resolution screens. It also fits itself to your screen.
+You can turn on WASD camera movement if you like. The right mouse button and all
+letter keys work as before.
 
 It only changes what you see and how you give input. It does not change the
 game rules.
-
-## The most important change
-
-**W, A, S and D now move the camera.**
-
-To use the command on one of these letters, hold **Shift** and press the letter.
-
-| You want | Before | Now |
-|---|---|---|
-| Stop | S | Shift + S |
-| Attack move | A | Shift + A |
-| A button that shows W, A, S or D | the letter | Shift + the letter |
-
-In the English game many buttons use these letters. Examples: Attack Move and
-Ambulance (A), Stop, Scorpion and Sniper (S), Construction Dozer and Demo Trap
-(D). The button text still shows the letter. Add Shift.
-
-Press Shift **before** the letter. If you hold W first and then press Shift, the
-camera keeps moving.
-
-If you do not like this, press **F11**, or turn it off for good (see below).
 
 ## Screen size
 
@@ -50,9 +30,6 @@ this to run at a lower resolution. The start options `-win`, `-fullscreen`,
 
 | Key | What it does |
 |---|---|
-| W, A, S, D | Move the camera up, left, down, right |
-| Arrow keys | Move the camera, as before |
-| Shift + W, A, S, D | The command of that letter |
 | F11 | WASD camera on or off (until you close the game) |
 | , (comma) | Turn the camera left while held |
 | . (period) | Turn the camera right while held |
@@ -62,11 +39,17 @@ this to run at a lower resolution. The start options `-win`, `-fullscreen`,
 Old keys still work. For example, the number pad turns and zooms the camera,
 and Ctrl + I also selects an idle worker.
 
-WASD uses the key **positions**. On a French keyboard these are Z, Q, S, D.
+## WASD camera (optional)
 
-WASD also works while you hold Ctrl (force fire) or Alt (waypoints).
+WASD is **off** unless you turn it on with F11 or with `CameraWASD = yes`.
 
-In menus and in chat the letters work as normal.
+While it is on, W, A, S and D move the camera. To use the command on one of
+these letters, hold **Shift** and press the letter. For example, Stop is
+Shift + S and attack move is Shift + A. Press Shift before the letter.
+
+WASD uses the key **positions**. On a French keyboard these are Z, Q, S, D. It
+also works while you hold Ctrl (force fire) or Alt (waypoints). In menus and in
+chat the letters work as normal.
 
 ## Settings
 
@@ -80,7 +63,7 @@ its own line. You only need the lines that you want to change.
 | Setting | Default | Values | What it does |
 |---|---|---|---|
 | `BorderlessWindow` | `yes` | yes, no | The game covers your screen at its own size |
-| `CameraWASD` | `yes` | yes, no | WASD moves the camera |
+| `CameraWASD` | `no` | yes, no | WASD moves the camera |
 | `CameraSmoothScroll` | `yes` | yes, no | Camera starts and stops softly. Diagonal is not faster than straight |
 | `CameraMaxZoomOut` | `150` | 100 to 250 | How far you can zoom out, in percent of the old limit |
 | `CameraNewHotkeys` | `yes` | yes, no | The comma, period, Home and ` keys |

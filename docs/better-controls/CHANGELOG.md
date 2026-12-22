@@ -5,7 +5,8 @@
 - The game runs as a borderless window at the size of your screen by default
   (`BorderlessWindow`).
 
-* WASD camera movement, on by default. Shift + letter gives the old command.
+* Optional WASD camera movement, off by default. With it on, Shift + letter gives
+  the command.
   F11 switches it.
 * Hotkeys: comma and period rotate, Home resets the camera, ` selects the next
   idle worker.
@@ -21,6 +22,7 @@
 
 ## Fixed
 
+* Screen edge scrolling works in the borderless window.
 - The logging build no longer stops with an "Assertion Failure" box for errors in
   the game data. They are still written to the log (Zero Hour).
 - The fog of war data is released before the ground is set up again.

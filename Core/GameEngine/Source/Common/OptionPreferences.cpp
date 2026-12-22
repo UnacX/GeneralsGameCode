@@ -895,7 +895,7 @@ Bool OptionPreferences::getHighResolutionTextScaleEnabled() const
 
 Bool OptionPreferences::getCameraWASDEnabled() const
 {
-	return getBool("CameraWASD", TRUE);
+	return getBool("CameraWASD", FALSE);
 }
 
 Bool OptionPreferences::getCameraSmoothScrollEnabled() const

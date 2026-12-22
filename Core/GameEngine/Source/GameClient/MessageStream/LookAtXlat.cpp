@@ -39,6 +39,7 @@
 #include "Common/OptionPreferences.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameClient/BorderlessWindow.h"
 #include "GameClient/CameraControls.h"
 #include "GameClient/Display.h"
 #include "GameClient/GameWindow.h"
@@ -134,7 +135,8 @@ Bool LookAtTranslator::canScrollAtScreenEdge() const
 	if (!TheMouse->isCursorCaptured())
 		return false;
 
-	if (TheDisplay->getWindowed())
+	// TheSuperHackers @tweak A borderless window covers the screen, so it follows the fullscreen setting.
+	if (TheDisplay->getWindowed() && !borderless::isActive())
 	{
 		if ((m_screenEdgeScrollMode & ScreenEdgeScrollMode_EnabledInWindowedApp) == 0)
 			return false;

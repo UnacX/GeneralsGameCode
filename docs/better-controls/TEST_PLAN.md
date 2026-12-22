@@ -42,7 +42,8 @@ Borderless window (not yet seen on screen):
 Start a skirmish with one easy opponent.
 
 Camera
-- [ ] W, A, S, D move the camera. Two keys together move diagonally, not faster.
+- [ ] Without F11, W, A, S, D give the same commands as the old game.
+- [ ] Press F11. W, A, S, D move the camera. Two keys together move diagonally, not faster.
 - [ ] The camera starts and stops softly, and still feels quick enough.
 - [ ] Arrow keys and screen edges still work. Right mouse drag as before.
 - [ ] Mouse wheel zooms out further than before. Screen edges show terrain, no
@@ -53,7 +54,7 @@ Keys
 - [ ] Select a unit: Shift + S stops it, Shift + A gives attack move.
 - [ ] Plain W, A, S, D never give a command.
 - [ ] Select a dozer or barracks: Shift + the letter presses the button.
-- [ ] F11 shows a message. After it, A and S work as in the old game.
+- [ ] Press F11 again. A and S work as in the old game.
 
 Stuck camera
 - [ ] Hold W, press Alt + Tab, release, return. The camera stands still.
