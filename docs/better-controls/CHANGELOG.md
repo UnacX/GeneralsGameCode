@@ -2,6 +2,9 @@
 
 ## Added
 
+- The game runs as a borderless window at the size of your screen by default
+  (`BorderlessWindow`).
+
 * WASD camera movement, on by default. Shift + letter gives the old command.
   F11 switches it.
 * Hotkeys: comma and period rotate, Home resets the camera, ` selects the next
@@ -17,6 +20,10 @@
 * The game starts and resets the camera at the new zoom limit.
 
 ## Fixed
+
+- The logging build no longer stops with an "Assertion Failure" box for errors in
+  the game data. They are still written to the log (Zero Hour).
+- The fog of war data is released before the ground is set up again.
 
 * A direction key whose release was lost (focus change, chat, cutscene) no longer
   keeps the camera moving.

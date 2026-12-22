@@ -93,6 +93,15 @@ height / 1080. So 2160p text has the same screen proportion as 1080p text.
 Limit: the game cannot tell which resolution a Control Bar Pro package was made
 for. Packages made for 1440p or 4K need `HighResolutionTextScale = no`.
 
+## Borderless window
+
+`borderless::isActive()` decides once per start. It is off for `-headless`, for
+`-win`, `-fullscreen`, `-xres` or `-yres`, and for `BorderlessWindow = no`.
+When it is on, `WinMain` creates a popup window of the primary screen size, and
+`GlobalData` uses windowed mode at that size. The saved `Resolution` is not
+written, because the options menu disables the box. Moving and resizing the
+window is blocked and the quit question is kept, as in fullscreen.
+
 ## Changed files
 
 | File (under `Core/`) | Change and reason |

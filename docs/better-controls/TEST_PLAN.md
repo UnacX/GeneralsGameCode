@@ -30,6 +30,15 @@ the checklist below.
 
 ## Manual checklist
 
+Borderless window (not yet seen on screen):
+
+- [ ] Start with no options: the menu fills the screen, with no mode switch.
+- [ ] Alt + Tab away and back. Win + D, then restore from the taskbar.
+- [ ] Videos, the moving menu background and the control bar look right.
+- [ ] Edge scrolling works on all four sides.
+- [ ] The resolution box is greyed out. `Options.ini` keeps its `Resolution`.
+- [ ] With `BorderlessWindow = no` the game starts fullscreen as before.
+
 Start a skirmish with one easy opponent.
 
 Camera
