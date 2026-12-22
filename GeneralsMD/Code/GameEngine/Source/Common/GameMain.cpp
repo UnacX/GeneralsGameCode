@@ -30,6 +30,9 @@
 
 #include "Common/FramePacer.h"
 #include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include "Common/OptionPreferences.h"
+#include "GameClient/BorderlessWindow.h"
 #include "Common/ReplaySimulation.h"
 #include "ICU/IcuLoader.h"
 
@@ -45,6 +48,15 @@ Int GameMain()
 	TheFramePacer->enableFramesPerSecondLimit(TRUE);
 	TheGameEngine = CreateGameEngine();
 	TheGameEngine->init();
+
+	// TheSuperHackers @feature Draw more often than the 30 game steps per second, without changing the game speed.
+	if (!TheGlobalData->m_headless)
+	{
+		OptionPreferences prefs;
+		const Int chosenFps = prefs.getMaxRenderFps();
+		TheFramePacer->setRenderFpsCap(chosenFps > 0 ? chosenFps : borderless::getDefaultRenderFps());
+		DEBUG_LOG(("Render FPS cap: %d", TheFramePacer->getRenderFpsCap()));
+	}
 
 	if (!TheGlobalData->m_simulateReplays.empty())
 	{

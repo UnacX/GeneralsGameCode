@@ -48,6 +48,12 @@ public:
 	Bool isActualFramesPerSecondLimitEnabled() const; ///< Returns whether the fps limit is actually enabled when considering all game settings and setups.
 	Int  getActualFramesPerSecondLimit() const; // Get the actual update fps limit.
 
+	// TheSuperHackers @feature Draw more often than the game speed. The fps limit above then only sets the
+	// speed of the simulation, and this cap sets how often the screen is drawn. 0 is off.
+	void setRenderFpsCap( Int fps );
+	Int  getRenderFpsCap() const;
+	Bool isRenderDecoupled() const; ///< True when the screen is drawn more often than the game speed asks for.
+
 	Real getUpdateTime() const; ///< Get the last update delta time in seconds.
 	Real getUpdateFps() const; ///< Get the last update fps.
 	Real getBaseOverUpdateFpsRatio(Real minUpdateFps = 5.0f); ///< Get the last engine base over update fps ratio. Used to scale user inputs to a frame rate independent speed.
@@ -74,6 +80,7 @@ protected:
 	FrameRateLimit m_frameRateLimit;
 
 	Int m_maxFPS; ///< Maximum frames per second for rendering
+	Int m_renderFpsCap; ///< Raises the render rate above m_maxFPS without changing the game speed
 	Int m_logicTimeScaleFPS; ///< Maximum frames per second for logic time scale
 
 	Real m_updateTime; ///< Last update delta time in seconds

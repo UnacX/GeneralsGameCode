@@ -26,6 +26,19 @@ Then you can choose the resolution in the game options again. A weak PC can do
 this to run at a lower resolution. The start options `-win`, `-fullscreen`,
 `-xres` and `-yres` also switch the automatic mode off.
 
+## Smoother picture
+
+The game now draws the screen up to 120 times a second, or your screen's refresh
+rate if that is lower. Before, it was 30. The game itself runs at the same speed.
+
+The camera, the mouse and the building preview move more smoothly. Units still
+move in 30 steps a second.
+
+To change it, add `MaxRenderFps = 60` (or another number from 30 up) to
+`Options.ini`. `30` gives the old behavior. During a game, Ctrl + Numpad Plus and
+Minus change it too. A weak PC may not reach the number; the game speed stays
+normal as long as it reaches 30.
+
 ## Keys
 
 | Key | What it does |
@@ -63,6 +76,7 @@ its own line. You only need the lines that you want to change.
 | Setting | Default | Values | What it does |
 |---|---|---|---|
 | `BorderlessWindow` | `yes` | yes, no | The game covers your screen at its own size |
+| `MaxRenderFps` | screen, max 120 | 30 to 1000 | How often the screen is drawn |
 | `CameraWASD` | `no` | yes, no | WASD moves the camera |
 | `CameraSmoothScroll` | `yes` | yes, no | Camera starts and stops softly. Diagonal is not faster than straight |
 | `CameraMaxZoomOut` | `150` | 100 to 250 | How far you can zoom out, in percent of the old limit |
@@ -85,6 +99,7 @@ CameraMaxZoomOut = 100
 CameraNewHotkeys = no
 HighResolutionTextScale = no
 BorderlessWindow = no
+MaxRenderFps = 30
 ```
 
 F11 still switches WASD on with these lines.

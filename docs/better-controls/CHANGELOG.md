@@ -2,6 +2,8 @@
 
 ## Added
 
+- The screen is drawn at up to 120 frames per second while the game speed stays
+  the same (`MaxRenderFps`).
 - The game runs as a borderless window at the size of your screen by default
   (`BorderlessWindow`).
 

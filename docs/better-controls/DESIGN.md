@@ -102,6 +102,15 @@ When it is on, `WinMain` creates a popup window of the primary screen size, and
 written, because the options menu disables the box. Moving and resizing the
 window is blocked and the quit question is kept, as in fullscreen.
 
+## Render rate
+
+The engine already runs logic and drawing separately when a logic time scale is
+set. `FramePacer` now has a render cap next to the fps limit. While the cap is
+higher, the fps limit is used as the logic rate, so the skirmish speed slider and
+scripted speed changes keep their meaning. Network games take the logic rate from
+the network, as before. The frame rate that is sent to other players is clamped
+to 30 by the existing run ahead code.
+
 ## Changed files
 
 | File (under `Core/`) | Change and reason |

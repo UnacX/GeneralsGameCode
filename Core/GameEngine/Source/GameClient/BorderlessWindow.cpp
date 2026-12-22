@@ -71,4 +71,17 @@ void getScreenSize(Int *width, Int *height)
 	*height = ::GetSystemMetrics(SM_CYSCREEN);
 }
 
+Int getDefaultRenderFps()
+{
+	DEVMODE mode;
+	memset(&mode, 0, sizeof(mode));
+	mode.dmSize = sizeof(mode);
+
+	// Values of 0 and 1 stand for an unknown hardware default.
+	if (!::EnumDisplaySettings(nullptr, ENUM_CURRENT_SETTINGS, &mode) || mode.dmDisplayFrequency <= 1)
+		return 60;
+
+	return clamp(30, (Int)mode.dmDisplayFrequency, 120);
+}
+
 } // namespace borderless

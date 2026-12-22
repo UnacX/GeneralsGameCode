@@ -32,4 +32,7 @@ Bool isActive();
 // Size in pixels of the primary screen, which the game window is created on.
 void getScreenSize(Int *width, Int *height);
 
+// Frames per second to draw when the player did not choose: the screen refresh rate, at most 120.
+Int getDefaultRenderFps();
+
 } // namespace borderless

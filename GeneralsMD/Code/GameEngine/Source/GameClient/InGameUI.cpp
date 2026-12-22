@@ -6267,7 +6267,7 @@ void InGameUI::drawRenderFps(Int &x, Int &y)
 	UnsignedInt renderFpsLimit = RenderFpsPreset::UncappedFpsValue;
 	if (TheGlobalData->m_useFpsLimit)
 	{
-		renderFpsLimit = (UnsignedInt)TheFramePacer->getFramesPerSecondLimit();
+		renderFpsLimit = (UnsignedInt)std::max(TheFramePacer->getFramesPerSecondLimit(), TheFramePacer->getRenderFpsCap());
 	}
 	if (renderFpsLimit != m_lastRenderFpsLimit)
 	{

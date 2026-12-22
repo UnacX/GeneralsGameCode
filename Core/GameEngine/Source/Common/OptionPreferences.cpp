@@ -893,6 +893,12 @@ Bool OptionPreferences::getHighResolutionTextScaleEnabled() const
 	return getBool("HighResolutionTextScale", TRUE);
 }
 
+Int OptionPreferences::getMaxRenderFps() const
+{
+	const Int fps = getInt("MaxRenderFps", 0);
+	return fps <= 0 ? 0 : clamp(30, fps, 1000);
+}
+
 Bool OptionPreferences::getCameraWASDEnabled() const
 {
 	return getBool("CameraWASD", FALSE);

@@ -194,15 +194,27 @@ Bool hasThingsInProduction(PlayerType playerType)
 
 bool changeMaxRenderFps(FpsValueChange change)
 {
-	UnsignedInt maxRenderFps = TheFramePacer->getFramesPerSecondLimit();
+	// TheSuperHackers @tweak With a render cap, these keys change how often the screen is drawn and leave
+	// the game speed alone.
+	const Bool hasRenderCap = TheFramePacer->getRenderFpsCap() > 0;
+	UnsignedInt maxRenderFps = hasRenderCap
+		? std::max(TheFramePacer->getFramesPerSecondLimit(), TheFramePacer->getRenderFpsCap())
+		: TheFramePacer->getFramesPerSecondLimit();
 	maxRenderFps = RenderFpsPreset::changeFpsValue(maxRenderFps, change);
 
-	TheFramePacer->setFramesPerSecondLimit(maxRenderFps);
-	TheWritableGlobalData->m_useFpsLimit = (maxRenderFps != RenderFpsPreset::UncappedFpsValue);
+	if (hasRenderCap)
+	{
+		TheFramePacer->setRenderFpsCap(maxRenderFps);
+	}
+	else
+	{
+		TheFramePacer->setFramesPerSecondLimit(maxRenderFps);
+		TheWritableGlobalData->m_useFpsLimit = (maxRenderFps != RenderFpsPreset::UncappedFpsValue);
+	}
 
 	UnicodeString message;
 
-	if (TheWritableGlobalData->m_useFpsLimit)
+	if (maxRenderFps != RenderFpsPreset::UncappedFpsValue)
 	{
 		message = TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:SetMaxRenderFps", L"Max Render FPS is %u", maxRenderFps);
 	}
@@ -221,7 +233,11 @@ bool changeLogicTimeScale(FpsValueChange change)
 	if (TheNetwork != nullptr)
 		return false;
 
-	const UnsignedInt maxRenderFps = TheFramePacer->getFramesPerSecondLimit();
+	// TheSuperHackers @tweak With a render cap the game speed starts at the fps limit and can be raised up to
+	// the cap.
+	const Bool isDecoupled = TheFramePacer->isRenderDecoupled();
+	const UnsignedInt maxRenderFps = isDecoupled
+		? TheFramePacer->getRenderFpsCap() : TheFramePacer->getFramesPerSecondLimit();
 	UnsignedInt maxRenderRemainder = LogicTimeScaleFpsPreset::StepFpsValue;
 	maxRenderRemainder -= maxRenderFps % LogicTimeScaleFpsPreset::StepFpsValue;
 	maxRenderRemainder %= LogicTimeScaleFpsPreset::StepFpsValue;
@@ -232,7 +248,7 @@ bool changeLogicTimeScale(FpsValueChange change)
 	// 'surprise' value.
 	if (!TheFramePacer->isLogicTimeScaleEnabled())
 	{
-		logicTimeScaleFps = maxRenderFps + maxRenderRemainder;
+		logicTimeScaleFps = isDecoupled ? TheFramePacer->getFramesPerSecondLimit() : maxRenderFps + maxRenderRemainder;
 	}
 	// Ceil the value at the max render fps value plus a bit so that the next fps
 	// value decrease would undercut the max render fps at the correct step value.

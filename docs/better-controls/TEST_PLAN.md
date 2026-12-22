@@ -30,6 +30,13 @@ the checklist below.
 
 ## Manual checklist
 
+Render rate (not yet seen on screen):
+
+- [ ] The counter at the top left reaches 120. A timer in game runs at real speed.
+- [ ] The speed slider at 60 still doubles the game speed.
+- [ ] Menus, moving background, videos and animations do not run fast.
+- [ ] A campaign cutscene and pause behave as before.
+
 Borderless window (not yet seen on screen):
 
 - [ ] Start with no options: the menu fills the screen, with no mode switch.

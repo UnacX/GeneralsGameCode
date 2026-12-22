@@ -129,6 +129,7 @@ public:
 
 	Real getResolutionFontAdjustment();
 	Bool getHighResolutionTextScaleEnabled() const;
+	Int getMaxRenderFps() const; ///< 0 when the player did not set it.
 
 	Bool getCameraWASDEnabled() const;
 	Bool getCameraSmoothScrollEnabled() const;
