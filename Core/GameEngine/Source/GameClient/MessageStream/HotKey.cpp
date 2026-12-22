@@ -50,6 +50,7 @@
 //-----------------------------------------------------------------------------
 // USER INCLUDES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
+#include "GameClient/CameraControls.h"
 #include "GameClient/HotKey.h"
 #include "GameClient/KeyDefs.h"
 #include "GameClient/GameWindow.h"
@@ -75,7 +76,16 @@ GameMessageDisposition HotKeyTranslator::translateGameMessage(const GameMessage 
 	{
 		const KeyDefType key = (KeyDefType)msg->getArgument(0)->integer;
 		const KeyState keyState = (KeyState)msg->getArgument(1)->integer;
-		if( keyState & KEY_STATE_MODIFIERS )
+		// TheSuperHackers @feature WASD camera. A camera key must not press a command button,
+		// and its button stays reachable with Shift.
+		Int modifiers = keyState & KEY_STATE_MODIFIERS;
+		const cameracontrols::KeyUse keyUse = cameracontrols::getKeyUse(key);
+		if( keyUse == cameracontrols::KEYUSE_CAMERA )
+			return disp;
+		if( keyUse == cameracontrols::KEYUSE_COMMAND )
+			modifiers &= ~KEY_STATE_SHIFT;
+
+		if( modifiers )
 			return disp;
 
 		WideChar printableKey = TheKeyboard->getPrintableKey(key, 0);

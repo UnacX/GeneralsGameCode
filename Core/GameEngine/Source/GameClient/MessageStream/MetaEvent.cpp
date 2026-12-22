@@ -38,6 +38,7 @@
 #include "Common/Team.h"
 #include "Common/ThingTemplate.h"
 
+#include "GameClient/CameraControls.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/GameClient.h"
@@ -538,7 +539,25 @@ void MetaEventTranslator::onKeyEvent(const GameMessage *msg, GameMessageDisposit
 	const KeyState systemKeyState = (KeyState)msg->getArgument(1)->integer;
 
 	const MappableKeyType keyType = getActionKeyType(systemKey);
-	const MappableKeyModState keyModState = getKeyModState(systemKeyState);
+	MappableKeyModState keyModState = getKeyModState(systemKeyState);
+
+	// TheSuperHackers @feature WASD camera. This is the first translator that sees a key which no
+	// text box has taken, so it decides here what this key press means for all later translators.
+	if (msg->getType() == GameMessage::MSG_RAW_KEY_DOWN && !(systemKeyState & KEY_STATE_AUTOREPEAT))
+	{
+		cameracontrols::decideKeyUse(systemKey, systemKeyState);
+	}
+
+	switch (cameracontrols::getKeyUse(systemKey))
+	{
+		case cameracontrols::KEYUSE_CAMERA:
+			return; // Left in the stream for the LookAtTranslator.
+		case cameracontrols::KEYUSE_COMMAND:
+			keyModState = (MappableKeyModState)(keyModState & ~SHIFT);
+			break;
+		default:
+			break;
+	}
 
 	const Bool modStateRemoved = (keyType == MK_NONE) && (msg->getType() == GameMessage::MSG_RAW_KEY_UP);
 

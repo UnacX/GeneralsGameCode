@@ -39,7 +39,11 @@
 #include "Common/OptionPreferences.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameClient/CameraControls.h"
 #include "GameClient/Display.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/Keyboard.h"
 #include "GameClient/GameText.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/Shell.h"
@@ -63,7 +67,20 @@ enum
 	DIR_RIGHT
 };
 
-static Bool scrollDir[4] = { false, false, false, false };
+static Bool scrollDir[4] = { false, false, false, false };  // arrow keys
+static Bool wasdDir[4] = { false, false, false, false };    // W, A, S, D, in the same direction order
+static const KeyDefType arrowKeys[4] = { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
+static const KeyDefType wasdKeys[4] = { KEY_W, KEY_S, KEY_A, KEY_D };
+
+static Bool isScrollDirHeld(Int dir)
+{
+	return scrollDir[dir] || wasdDir[dir];
+}
+
+// TheSuperHackers @tweak Time constants of the eased camera movement in seconds. Short on purpose,
+// so that the camera still feels direct. Stopping is quicker than starting.
+static const Real SCROLL_EASE_IN_SECONDS = 0.07f;
+static const Real SCROLL_EASE_OUT_SECONDS = 0.05f;
 
 // TheSuperHackers @tweak Introduces the SCROLL_MULTIPLIER for all scrolling to
 //
@@ -141,8 +158,11 @@ LookAtTranslator::LookAtTranslator() :
 	m_middleButtonDownTimeMsec(0),
 	m_lastPlaneID(INVALID_DRAWABLE_ID),
 	m_lastMouseMoveTimeMsec(0),
+	m_rotateLeftKeyHeld(false),
+	m_rotateRightKeyHeld(false),
 	m_scrollType(SCROLL_NONE)
 {
+	stopScrollVelocity();
 	m_anchor.x = m_anchor.y = 0;
 	m_currentPos.x = m_currentPos.y = 0;
 	m_originalAnchor.x = m_originalAnchor.y = 0;
@@ -210,26 +230,11 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 			// get key and state from args
 			UnsignedByte key		= msg->getArgument( 0 )->integer;
 			UnsignedByte state	= msg->getArgument( 1 )->integer;
-			Bool isPressed = !(BitIsSet( state, KEY_STATE_UP ));
 
 			if (TheShell && TheShell->isShellActive())
 				break;
 
-			switch (key)
-			{
-			case KEY_UP:
-				scrollDir[DIR_UP] = isPressed;
-				break;
-			case KEY_DOWN:
-				scrollDir[DIR_DOWN] = isPressed;
-				break;
-			case KEY_LEFT:
-				scrollDir[DIR_LEFT] = isPressed;
-				break;
-			case KEY_RIGHT:
-				scrollDir[DIR_RIGHT] = isPressed;
-				break;
-			}
+			onRawKey(key, state);
 
 			if (TheInGameUI->isSelecting() || (m_isScrolling && m_scrollType != SCROLL_KEY))
 				break;
@@ -238,7 +243,7 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 			Int numDirs = 0;
 			for (Int i=0; i<4; ++i)
 			{
-				if (scrollDir[i])
+				if (isScrollDirHeld(i))
 					numDirs++;
 			}
 
@@ -429,6 +434,7 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 		{
 			// stop the scrolling
 			stopScrolling();
+			stopScrollVelocity();
 			// let the message drop through, cause we need to process this message for
 			// selection as well.
 			break;
@@ -438,6 +444,13 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 		case GameMessage::MSG_FRAME_TICK:
 		{
 			Coord2D offset = {0, 0};
+			// TheSuperHackers @bugfix The camera scrolling is now decoupled from the render update.
+			const Real fpsRatio = TheFramePacer->getBaseOverUpdateFpsRatio();
+
+			releaseLostKeys();
+
+			if (!TheInGameUI->getInputEnabled() || (TheShell && TheShell->isShellActive()))
+				stopScrollVelocity();
 
 			if (m_isScrolling && !TheInGameUI->isScrolling())
 			{
@@ -445,17 +458,17 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 				TheInGameUI->setScrollAmount(offset);
 				TheTacticalView->scrollBy(&offset);
 				stopScrolling();
+				stopScrollVelocity();
 			}
 			else if (m_isScrolling)
 			{
 				// Scroll the view
-				// TheSuperHackers @bugfix Mauller 07/06/2025 The camera scrolling is now decoupled from the render update.
-				const Real fpsRatio = TheFramePacer->getBaseOverUpdateFpsRatio();
-
 				switch (m_scrollType)
 				{
 				case SCROLL_RMB:
 					{
+						stopScrollVelocity();
+
 						if (TheInGameUI->shouldMoveRMBScrollAnchor())
 						{
 							Int maxX = TheDisplay->getWidth()/2;
@@ -485,48 +498,44 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 					break;
 				case SCROLL_KEY:
 					{
-						if (scrollDir[DIR_UP])
-						{
-							offset.y -= TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (scrollDir[DIR_DOWN])
-						{
-							offset.y += TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (scrollDir[DIR_LEFT])
-						{
-							offset.x -= TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (scrollDir[DIR_RIGHT])
-						{
-							offset.x += TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+						Coord2D direction = {0, 0};
+						if (isScrollDirHeld(DIR_UP))
+							direction.y -= 1.0f;
+						if (isScrollDirHeld(DIR_DOWN))
+							direction.y += 1.0f;
+						if (isScrollDirHeld(DIR_LEFT))
+							direction.x -= 1.0f;
+						if (isScrollDirHeld(DIR_RIGHT))
+							direction.x += 1.0f;
+						applyDirectionalScroll(direction, fpsRatio, offset);
 					}
 					break;
 				case SCROLL_SCREENEDGE:
 					{
 						UnsignedInt height = TheDisplay->getHeight();
 						UnsignedInt width  = TheDisplay->getWidth();
+						Coord2D direction = {0, 0};
 						if (m_currentPos.y < edgeScrollSize)
-						{
-							offset.y -= TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+							direction.y -= 1.0f;
 						if (m_currentPos.y >= height-edgeScrollSize)
-						{
-							offset.y += TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+							direction.y += 1.0f;
 						if (m_currentPos.x < edgeScrollSize)
-						{
-							offset.x -= TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+							direction.x -= 1.0f;
 						if (m_currentPos.x >= width-edgeScrollSize)
-						{
-							offset.x += TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+							direction.x += 1.0f;
+						applyDirectionalScroll(direction, fpsRatio, offset);
 					}
 					break;
 				}
 
+				TheInGameUI->setScrollAmount(offset);
+				TheTacticalView->userScrollBy( &offset );
+			}
+			else if (m_scrollVelocity.x != 0.0f || m_scrollVelocity.y != 0.0f)
+			{
+				// The keys or screen edge were released. Let the camera glide to a stop.
+				const Coord2D noDirection = {0, 0};
+				applyDirectionalScroll(noDirection, fpsRatio, offset);
 				TheInGameUI->setScrollAmount(offset);
 				TheTacticalView->userScrollBy( &offset );
 			}
@@ -776,4 +785,170 @@ void LookAtTranslator::resetModes()
 	m_isPitching = FALSE;
 	m_isPitchingToDefault = FALSE;
 	m_isChangingFOV = FALSE;
+
+	// TheSuperHackers @bugfix Also forget held direction keys, because their key releases are
+	// not delivered while input is disabled. The camera could otherwise keep moving afterwards.
+	for (Int i = 0; i < 4; ++i)
+	{
+		scrollDir[i] = false;
+		wasdDir[i] = false;
+	}
+	stopScrollVelocity();
+}
+
+//-----------------------------------------------------------------------------
+/** Track the camera keys. A key which a CommandMap entry uses never arrives here. */
+void LookAtTranslator::onRawKey( UnsignedByte key, UnsignedByte state )
+{
+	const Bool isPressed = !(BitIsSet( state, KEY_STATE_UP ));
+	const Bool isFirstPress = isPressed && !(BitIsSet( state, KEY_STATE_AUTOREPEAT ));
+	const Bool hasModifiers = (state & KEY_STATE_MODIFIERS) != 0;
+
+	switch (key)
+	{
+	case KEY_UP:
+		scrollDir[DIR_UP] = isPressed;
+		return;
+	case KEY_DOWN:
+		scrollDir[DIR_DOWN] = isPressed;
+		return;
+	case KEY_LEFT:
+		scrollDir[DIR_LEFT] = isPressed;
+		return;
+	case KEY_RIGHT:
+		scrollDir[DIR_RIGHT] = isPressed;
+		return;
+	}
+
+	const cameracontrols::Direction direction = cameracontrols::getWASDDirection(key);
+	if (direction != cameracontrols::DIRECTION_NONE)
+	{
+		wasdDir[direction] = isPressed && cameracontrols::getKeyUse(key) == cameracontrols::KEYUSE_CAMERA;
+		return;
+	}
+
+	// TheSuperHackers @feature Extra hotkeys on keys which the original game leaves unused.
+	if (key == KEY_F11)
+	{
+		if (isFirstPress && !hasModifiers)
+		{
+			cameracontrols::toggleWASD();
+			for (Int i = 0; i < 4; ++i)
+				wasdDir[i] = false;
+			TheInGameUI->messageNoFormat( cameracontrols::isWASDEnabled()
+				? UnicodeString(L"WASD camera is on. Use Shift + W, A, S or D for commands.")
+				: UnicodeString(L"WASD camera is off.") );
+		}
+		return;
+	}
+
+	if (!cameracontrols::areNewHotkeysEnabled())
+		return;
+
+	switch (key)
+	{
+	case KEY_COMMA:
+		if (isFirstPress && !hasModifiers)
+		{
+			m_rotateLeftKeyHeld = true;
+			TheInGameUI->setCameraRotateLeft(true);
+		}
+		break;
+	case KEY_PERIOD:
+		if (isFirstPress && !hasModifiers)
+		{
+			m_rotateRightKeyHeld = true;
+			TheInGameUI->setCameraRotateRight(true);
+		}
+		break;
+	case KEY_HOME:
+		if (isFirstPress && !hasModifiers)
+			TheInGameUI->resetCamera();
+		break;
+	case KEY_TICK:
+		if (isFirstPress && !hasModifiers && ThePlayerList->getLocalPlayer()->isPlayerActive())
+			TheMessageStream->appendMessage( GameMessage::MSG_META_SELECT_NEXT_IDLE_WORKER );
+		break;
+	}
+}
+
+//-----------------------------------------------------------------------------
+/**
+ * TheSuperHackers @bugfix Stop using a held key when its release can no longer arrive: after the
+ * window lost focus, or while a text box such as the chat has the keyboard.
+ */
+void LookAtTranslator::releaseLostKeys()
+{
+	GameWindow *focus = TheWindowManager ? TheWindowManager->winGetFocus() : nullptr;
+	const Bool isTyping = focus && BitIsSet( focus->winGetStyle(), GWS_ENTRY_FIELD );
+
+	Bool releasedAny = false;
+	Bool heldAny = false;
+	for (Int i = 0; i < 4; ++i)
+	{
+		if (scrollDir[i] && (isTyping || !TheKeyboard->isKeyHeld(arrowKeys[i])))
+		{
+			scrollDir[i] = false;
+			releasedAny = true;
+		}
+		if (wasdDir[i] && (isTyping || !TheKeyboard->isKeyHeld(wasdKeys[i])))
+		{
+			wasdDir[i] = false;
+			releasedAny = true;
+		}
+		heldAny = heldAny || isScrollDirHeld(i);
+	}
+
+	if (releasedAny && !heldAny && m_isScrolling && m_scrollType == SCROLL_KEY)
+		stopScrolling();
+
+	if (m_rotateLeftKeyHeld && (isTyping || !TheKeyboard->isKeyHeld(KEY_COMMA)))
+	{
+		m_rotateLeftKeyHeld = false;
+		TheInGameUI->setCameraRotateLeft(false);
+	}
+	if (m_rotateRightKeyHeld && (isTyping || !TheKeyboard->isKeyHeld(KEY_PERIOD)))
+	{
+		m_rotateRightKeyHeld = false;
+		TheInGameUI->setCameraRotateRight(false);
+	}
+}
+
+//-----------------------------------------------------------------------------
+/** Turn a key or screen edge direction into camera movement for this update. */
+void LookAtTranslator::applyDirectionalScroll( Coord2D direction, Real fpsRatio, Coord2D &offset )
+{
+	if (cameracontrols::isSmoothScrollEnabled())
+	{
+		// Diagonal movement is as fast as straight movement.
+		const Bool isMoving = direction.x != 0.0f || direction.y != 0.0f;
+		if (isMoving)
+			direction.normalize();
+
+		// Exponential easing on real time, so that it looks the same at every frame rate.
+		const Real seconds = std::min(fpsRatio / BaseFps, 0.1f);
+		const Real timeConstant = isMoving ? SCROLL_EASE_IN_SECONDS : SCROLL_EASE_OUT_SECONDS;
+		const Real blend = 1.0f - (Real)exp(-seconds / timeConstant);
+
+		m_scrollVelocity.x += (direction.x - m_scrollVelocity.x) * blend;
+		m_scrollVelocity.y += (direction.y - m_scrollVelocity.y) * blend;
+
+		if (!isMoving && m_scrollVelocity.length() < 0.05f)
+			stopScrollVelocity();
+	}
+	else
+	{
+		// The original behavior: full speed at once.
+		m_scrollVelocity = direction;
+	}
+
+	offset.x = TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor * m_scrollVelocity.x;
+	offset.y = TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor * m_scrollVelocity.y;
+}
+
+//-----------------------------------------------------------------------------
+void LookAtTranslator::stopScrollVelocity()
+{
+	m_scrollVelocity.x = 0.0f;
+	m_scrollVelocity.y = 0.0f;
 }

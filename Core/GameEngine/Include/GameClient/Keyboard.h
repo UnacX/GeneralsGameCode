@@ -111,6 +111,7 @@ public:
 	Bool isCtrl();
 	Bool isAlt();
 	KeyState getModifierFlags() { return m_modifiers; }
+	Bool isKeyHeld( KeyDefType key ) const { return (m_keyStatus[ key ].state & KEY_STATE_DOWN) != 0; }
 
 	// access methods for key data
 	void resetKeys();												///< reset the state of the keys

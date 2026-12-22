@@ -83,10 +83,17 @@ private:
 	ScrollType m_scrollType;
 	ScreenEdgeScrollMode m_screenEdgeScrollMode;
 	UnsignedInt m_lastMouseMoveTimeMsec;				// real-time in milliseconds when mouse last moved
+	Coord2D m_scrollVelocity;										// key and edge scroll direction, eased between 0 and 1
+	Bool m_rotateLeftKeyHeld;										// set to true while our camera rotate key is held
+	Bool m_rotateRightKeyHeld;
 
 	void setScrolling( ScrollType scrollType );
 	void stopScrolling();
 	Bool canScrollAtScreenEdge() const;
+	void onRawKey( UnsignedByte key, UnsignedByte state );
+	void releaseLostKeys();
+	void applyDirectionalScroll( Coord2D direction, Real fpsRatio, Coord2D &offset );
+	void stopScrollVelocity();
 };
 
 extern LookAtTranslator *TheLookAtTranslator;
