@@ -27,6 +27,7 @@
 // Author: John Ahlquist, April 2001
 #include <stdlib.h>
 
+#include "Common/FramePacer.h"
 #include "W3DDevice/GameClient/W3DDynamicLight.h"
 
 W3DDynamicLight::W3DDynamicLight():
@@ -47,6 +48,10 @@ void W3DDynamicLight::On_Frame_Update()
 	if (!m_enabled) {
 		return;
 	}
+	// TheSuperHackers @tweak Flashes last as long when the screen is drawn more often.
+	if (!TheFramePacer->isGameRateTick())
+		return;
+
 	Real factor = 1.0f;
 	if (m_curIncreaseFrameCount>0 && m_increaseFrameCount>0) {
 		// increasing

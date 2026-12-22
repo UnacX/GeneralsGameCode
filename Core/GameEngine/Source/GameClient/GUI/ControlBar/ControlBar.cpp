@@ -3245,7 +3245,8 @@ void ControlBar::updateRadarAttackGlow ()
 {
 	if(!m_radarAttackGlowOn || !m_radarAttackGlowWindow)
 		return;
-	m_remainingRadarAttackGlowFrames--;
+	if (TheFramePacer->isGameRateTick())
+		m_remainingRadarAttackGlowFrames--;
 	if(m_remainingRadarAttackGlowFrames <= 0)
 	{
 		m_radarAttackGlowOn = FALSE;

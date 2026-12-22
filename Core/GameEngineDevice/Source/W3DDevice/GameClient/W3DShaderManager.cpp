@@ -53,6 +53,7 @@
 //
 //-----------------------------------------------------------------------------
 
+#include "Common/FramePacer.h"
 #include "WW3D2/dx8wrapper.h"
 #include "WW3D2/Renderer.h"
 #include "WW3D2/assetmgr.h"
@@ -381,7 +382,8 @@ Int ScreenBWFilter::set(FilterModes mode)
 		if (m_fadeDirection > 0)
 		{
 			//turning effect on
-			m_curFadeFrame++;
+			if (TheFramePacer->isGameRateTick())
+				m_curFadeFrame++;
 			Int fade = m_curFadeFrame;
 
 			if (fade<m_fadeFrames)
@@ -399,7 +401,8 @@ Int ScreenBWFilter::set(FilterModes mode)
 		if (m_fadeDirection < 0)
 		{
 			//turning effect off
-			m_curFadeFrame++;
+			if (TheFramePacer->isGameRateTick())
+				m_curFadeFrame++;
 			Int fade = m_curFadeFrame;
 			if (fade<m_fadeFrames)
 			{
@@ -610,7 +613,8 @@ Int ScreenBWFilterDOT3::set(FilterModes mode)
 		if (m_fadeDirection > 0)
 		{
 			//turning effect on
-			m_curFadeFrame++;
+			if (TheFramePacer->isGameRateTick())
+				m_curFadeFrame++;
 			Int fade = m_curFadeFrame;
 
 			if (fade<m_fadeFrames)
@@ -628,7 +632,8 @@ Int ScreenBWFilterDOT3::set(FilterModes mode)
 		if (m_fadeDirection < 0)
 		{
 			//turning effect off
-			m_curFadeFrame++;
+			if (TheFramePacer->isGameRateTick())
+				m_curFadeFrame++;
 			Int fade = m_curFadeFrame;
 			if (fade<m_fadeFrames)
 			{
@@ -719,7 +724,8 @@ Bool ScreenCrossFadeFilter::updateFadeLevel()
 	if (m_fadeDirection > 0)
 	{
 		//turning effect on
-		m_curFadeFrame++;
+		if (TheFramePacer->isGameRateTick())
+			m_curFadeFrame++;
 		Int fade = m_curFadeFrame;
 
 		if (fade<m_fadeFrames)
@@ -742,7 +748,8 @@ Bool ScreenCrossFadeFilter::updateFadeLevel()
 		if (fade<m_fadeFrames)
 		{
 			m_curFadeValue = 1.0f - (Real)fade/(Real)m_fadeFrames;
-			m_curFadeFrame++;
+			if (TheFramePacer->isGameRateTick())
+				m_curFadeFrame++;
 		}
 		else
 		{	m_curFadeValue = 0.0f;

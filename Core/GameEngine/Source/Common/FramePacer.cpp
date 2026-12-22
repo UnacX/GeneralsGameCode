@@ -39,6 +39,8 @@ FramePacer::FramePacer()
 
 	m_maxFPS = BaseFps;
 	m_renderFpsCap = 0;
+	m_gameTickTime = 0.0f;
+	m_isGameRateTick = TRUE;
 	m_logicTimeScaleFPS = LOGICFRAMES_PER_SECOND;
 	m_updateTime = 1.0f / (Real)BaseFps; // initialized to something to avoid division by zero on first use
 	m_logicFramePhase = 1.0f;
@@ -59,6 +61,21 @@ void FramePacer::update()
 	// Uses a high resolution counter to cap the frame rate more accurately to the desired limit than retail did.
 	const UnsignedInt maxFps = getActualFramesPerSecondLimit();
 	m_updateTime = m_frameRateLimit.wait(maxFps);
+
+	// TheSuperHackers @feature Ticks at the fps limit while the screen is drawn more often than that,
+	// independent of the game logic, so that menus and pauses keep animating.
+	if (isRenderDecoupled())
+	{
+		const Real tickTime = 1.0f / (Real)m_maxFPS;
+		m_gameTickTime += std::min(m_updateTime, tickTime);
+		m_isGameRateTick = m_gameTickTime >= tickTime;
+		if (m_isGameRateTick)
+			m_gameTickTime -= tickTime;
+	}
+	else
+	{
+		m_isGameRateTick = TRUE;
+	}
 
 	if (TheGameLogic != nullptr)
 	{
@@ -146,6 +163,11 @@ void FramePacer::setRenderFpsCap( Int fps )
 Int FramePacer::getRenderFpsCap() const
 {
 	return m_renderFpsCap;
+}
+
+Bool FramePacer::isGameRateTick() const
+{
+	return m_isGameRateTick;
 }
 
 Bool FramePacer::isRenderDecoupled() const

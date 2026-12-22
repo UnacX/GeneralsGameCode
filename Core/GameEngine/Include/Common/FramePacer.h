@@ -53,6 +53,7 @@ public:
 	void setRenderFpsCap( Int fps );
 	Int  getRenderFpsCap() const;
 	Bool isRenderDecoupled() const; ///< True when the screen is drawn more often than the game speed asks for.
+	Bool isGameRateTick() const; ///< True for the drawn frames on which code that counts frames should count.
 
 	Real getUpdateTime() const; ///< Get the last update delta time in seconds.
 	Real getUpdateFps() const; ///< Get the last update fps.
@@ -81,6 +82,8 @@ protected:
 
 	Int m_maxFPS; ///< Maximum frames per second for rendering
 	Int m_renderFpsCap; ///< Raises the render rate above m_maxFPS without changing the game speed
+	Real m_gameTickTime; ///< Time collected towards the next game rate tick
+	Bool m_isGameRateTick;
 	Int m_logicTimeScaleFPS; ///< Maximum frames per second for logic time scale
 
 	Real m_updateTime; ///< Last update delta time in seconds

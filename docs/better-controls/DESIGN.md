@@ -111,6 +111,13 @@ scripted speed changes keep their meaning. Network games take the logic rate fro
 the network, as before. The frame rate that is sent to other players is clamped
 to 30 by the existing run ahead code.
 
+Code that counts drawn frames uses `FramePacer::isGameRateTick()`: screen
+fades, cinematic text, credits, radar attack glow, explosion lights and the
+guard hint.
+
+`feat/smooth-unit-motion` also changes `OptionPreferences.h` and `.cpp`. Merging
+the two needs both sets of getters.
+
 ## Changed files
 
 | File (under `Core/`) | Change and reason |

@@ -47,6 +47,7 @@
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include "Common/FramePacer.h"
 //-----------------------------------------------------------------------------
 // USER INCLUDES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -181,6 +182,9 @@ void CreditsManager::reset()
 void CreditsManager::update()
 {
 	if(m_isFinished)
+		return;
+	// TheSuperHackers @tweak Scroll at the same speed when the screen is drawn more often.
+	if(!TheFramePacer->isGameRateTick())
 		return;
 	m_framesSinceStarted++;
 

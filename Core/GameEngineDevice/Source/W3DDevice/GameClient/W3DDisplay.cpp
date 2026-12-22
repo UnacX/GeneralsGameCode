@@ -2154,7 +2154,8 @@ AGAIN:
 						width = ( TheDisplay->getWidth() - m_cinematicDisplayString->getWidth() ) / 2;
 					m_cinematicDisplayString->draw( width, height, color, backColor );
 
-					m_cinematicTextFrames--;
+					if (TheFramePacer->isGameRateTick())
+						m_cinematicTextFrames--;
 				}
 
 				if ( m_debugDisplayCallback )

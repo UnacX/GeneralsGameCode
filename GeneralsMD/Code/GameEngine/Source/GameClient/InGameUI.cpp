@@ -2857,7 +2857,9 @@ void InGameUI::createCommandHint( const GameMessage *msg )
 	setRadiusCursorNone();
   if ( TheGlobalData->m_doubleClickAttackMove )
   {
-    if ( --m_duringDoubleClickAttackMoveGuardHintTimer > 0 )
+    if (TheFramePacer->isGameRateTick())
+      --m_duringDoubleClickAttackMoveGuardHintTimer;
+    if ( m_duringDoubleClickAttackMoveGuardHintTimer > 0 )
     {
       setMouseCursor(Mouse::FORCE_ATTACK_GROUND);
 		  setRadiusCursor(RADIUSCURSOR_GUARD_AREA,
