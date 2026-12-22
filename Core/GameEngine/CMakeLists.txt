@@ -2,6 +2,7 @@ set(GAMEENGINE_SRC
     Include/Common/AcademyStats.h
 #    Include/Common/ActionManager.h
     Include/Common/AddonCompat.h
+    Include/GameClient/CameraControls.h
     Include/Common/ArchiveFile.h
     Include/Common/ArchiveFileSystem.h
     Include/Common/AsciiString.h
@@ -569,6 +570,7 @@ set(GAMEENGINE_SRC
     Include/GameNetwork/User.h
     Include/Precompiled/PreRTS.h
     Source/Common/AddonCompat.cpp
+    Source/GameClient/CameraControls.cpp
     Source/Common/Audio/AudioEventRTS.cpp
     Source/Common/Audio/AudioRequest.cpp
     Source/Common/Audio/DynamicAudioEventInfo.cpp

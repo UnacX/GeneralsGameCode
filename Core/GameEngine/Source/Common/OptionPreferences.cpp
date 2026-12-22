@@ -886,6 +886,35 @@ Real OptionPreferences::getResolutionFontAdjustment()
 	return fontScale;
 }
 
+// TheSuperHackers @feature Settings for the improved camera controls and text size.
+// See docs/better-controls/PLAYER_GUIDE.md
+Bool OptionPreferences::getHighResolutionTextScaleEnabled() const
+{
+	return getBool("HighResolutionTextScale", TRUE);
+}
+
+Bool OptionPreferences::getCameraWASDEnabled() const
+{
+	return getBool("CameraWASD", TRUE);
+}
+
+Bool OptionPreferences::getCameraSmoothScrollEnabled() const
+{
+	return getBool("CameraSmoothScroll", TRUE);
+}
+
+Bool OptionPreferences::getCameraNewHotkeysEnabled() const
+{
+	return getBool("CameraNewHotkeys", TRUE);
+}
+
+// Stored as percent of the original maximum camera height.
+Real OptionPreferences::getCameraMaxZoomOutFactor() const
+{
+	const Int percent = getInt("CameraMaxZoomOut", 150);
+	return clamp(100, percent, 250) / 100.0f;
+}
+
 Bool OptionPreferences::getShowMoneyPerMinute() const
 {
 	OptionPreferences::const_iterator it = find("ShowMoneyPerMinute");

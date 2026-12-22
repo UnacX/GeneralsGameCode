@@ -128,6 +128,12 @@ public:
 	Int getPlayerInfoListFontSize();
 
 	Real getResolutionFontAdjustment();
+	Bool getHighResolutionTextScaleEnabled() const;
+
+	Bool getCameraWASDEnabled() const;
+	Bool getCameraSmoothScrollEnabled() const;
+	Bool getCameraNewHotkeysEnabled() const;
+	Real getCameraMaxZoomOutFactor() const;
 
 	Bool getShowMoneyPerMinute() const;
 
