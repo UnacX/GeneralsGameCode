@@ -28,6 +28,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/CRCDebug.h"
+#include "Common/ZHPerf.h"
 #include "Common/GameState.h"
 #include "Common/PerfTimer.h"
 #include "Common/Player.h"
@@ -356,10 +357,14 @@ void AI::reset()
 void AI::update()
 {
 	// Do pathfinding.
-	m_pathfinder->processPathfindQueue();
+	{
+		ZH_PERF_SCOPE(LogicPathQueue);
+		m_pathfinder->processPathfindQueue();
+	}
 
 	// run player updates
 	{
+		ZH_PERF_SCOPE(LogicAIPlayers);
 		ThePlayerList->UPDATE();
 	}
 

@@ -30,6 +30,7 @@
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 #include "GameClient/GameClient.h"
+#include "Common/ZHPerf.h"
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/ActionManager.h"
@@ -631,6 +632,7 @@ void GameClient::update()
 
 		// call the update for all client drawables
 		const Real timeScale = TheFramePacer->getActualLogicTimeScaleOverFpsRatio();
+		ZH_PERF_SCOPE(ClientDrawables);
 		Drawable* draw = firstDrawable();
 		while (draw)
 		{
@@ -694,11 +696,13 @@ void GameClient::update()
 
 	// update the terrain visuals
 	{
+		ZH_PERF_SCOPE(ClientTerrain);
 		TheTerrainVisual->UPDATE();
 	}
 
 	// update display
 	{
+		ZH_PERF_SCOPE(ClientDisplayUpdate);
 		TheDisplay->UPDATE();
 	}
 
@@ -708,6 +712,7 @@ void GameClient::update()
 	if( !freezeTime && TheGameLogic->hasUpdated() )
 	{
 		TheParticleSystemManager->setLocalPlayerIndex(localPlayerIndex);
+		ZH_PERF_SCOPE(ClientParticles);
 		TheParticleSystemManager->UPDATE();
 	}
 
@@ -717,6 +722,7 @@ void GameClient::update()
 	// redraw all views, update the GUI
 	//if(TheGameLogic->getFrame() >= 2)
 
+		ZH_PERF_SCOPE(Draw);
 		TheDisplay->DRAW();
 	}
 

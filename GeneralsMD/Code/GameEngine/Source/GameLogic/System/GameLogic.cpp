@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/AudioAffect.h"
+#include "Common/ZHPerf.h"
 #include "Common/AudioHandleSpecialValues.h"
 #include "Common/BuildAssistant.h"
 #include "Common/CRCDebug.h"
@@ -3728,6 +3729,8 @@ void GameLogic::update()
 	#endif
 	}
 
+	const __int64 zhLogicStart = ZHPerf::g_enabled ? ZHPerf::now() : 0;
+
 	// send the current time to the GameClient
 	UnsignedInt now = getFrame();
 	TheGameClient->setFrame(now);
@@ -3736,6 +3739,7 @@ void GameLogic::update()
 
 	// update (execute) scripts
 	{
+		ZH_PERF_SCOPE(LogicScripts);
 		TheScriptEngine->UPDATE();
 	}
 
@@ -3748,6 +3752,7 @@ void GameLogic::update()
 	// Note - TerrainLogic update needs to happen after ScriptEngine update, but before object updates.  jba.
 	// This way changes in bridges are noted in the script engine before being cleared in TerrainLogic->update
 	{
+		ZH_PERF_SCOPE(LogicTerrain);
 		TheTerrainLogic->UPDATE();
 	}
 
@@ -3771,7 +3776,10 @@ void GameLogic::update()
 
 	if (generateForSolo || generateForMP)
 	{
-		m_CRC = getCRC( CRC_RECALC );
+		{
+			ZH_PERF_SCOPE(LogicCrc);
+			m_CRC = getCRC( CRC_RECALC );
+		}
 
 		// TheSuperHackers @tweak Caball009 30/09/2026 Playback CRC is now separate from regular CRC,
 		// removing the need for the second parameter used to distinguish them. Older clients can still
@@ -3805,6 +3813,7 @@ void GameLogic::update()
 
 	// process client commands
 	{
+		ZH_PERF_SCOPE(LogicCommands);
 		processCommandList( TheCommandList );
 	}
 
@@ -3842,6 +3851,7 @@ void GameLogic::update()
 #endif
 
 	{
+		ZH_PERF_SCOPE(LogicObjectUpdates);
 		while (!m_sleepyUpdates.empty())
 		{
 			UpdateModulePtr u = peekSleepyUpdate();
@@ -3877,7 +3887,10 @@ void GameLogic::update()
 				//DEBUG_LOG(("calling update %08lx (%d %d)...",u,u->friend_getNextCallFrame(),u->friend_getNextCallPhase()));
 				m_curUpdateModule = u;
 
-				sleepLen = u->update();
+				{
+					ZHPerf::ModuleScope zhModuleScope(ZHPerf::g_enabled ? (int)u->getModuleNameKey() : 0);
+					sleepLen = u->update();
+				}
 				DEBUG_ASSERTCRASH(sleepLen > 0, ("you may not return 0 from update"));
 				if (sleepLen < 1)
 					sleepLen = UPDATE_SLEEP_NONE;
@@ -3896,6 +3909,7 @@ void GameLogic::update()
 
 	// update the Artificial Intelligence system
 	{
+		ZH_PERF_SCOPE(LogicAI);
 		TheAI->UPDATE();
 	}
 
@@ -3906,6 +3920,7 @@ void GameLogic::update()
 
 	// update partition info
 	{
+		ZH_PERF_SCOPE(LogicPartitionUpdate);
 		ThePartitionManager->UPDATE();
 	}
 
@@ -3914,7 +3929,10 @@ void GameLogic::update()
 	//
 
 	// destroy all pending objects
-	processDestroyList();
+	{
+		ZH_PERF_SCOPE(LogicDestroy);
+		processDestroyList();
+	}
 
 	// reset the command list, destroying all messages
 	TheCommandList->reset();
@@ -3943,6 +3961,12 @@ void GameLogic::update()
 	{
 		m_frame++;
 		m_hasUpdated = TRUE;
+	}
+
+	if (zhLogicStart != 0)
+	{
+		ZHPerf::add(ZHPerf::Logic, ZHPerf::now() - zhLogicStart);
+		ZHPerf::endLogicFrame(m_frame, getObjectCount(), TheParticleSystemManager->getParticleCount());
 	}
 }
 

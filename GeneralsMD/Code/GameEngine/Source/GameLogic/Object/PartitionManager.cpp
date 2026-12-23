@@ -50,6 +50,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/ActionManager.h"
+#include "Common/ZHPerf.h"
 #include "Common/DiscreteCircle.h"
 #include "Common/GameEngine.h"
 #include "Common/GameState.h"
@@ -3279,6 +3280,7 @@ Object *PartitionManager::getClosestObjects(
 	Coord3D *closestVecArg
 )
 {
+	ZH_PERF_SCOPE(PartitionQuery);
 	//USE_PERF_TIMER(getClosestObjects)
 
 #ifdef DUMP_PERF_STATS

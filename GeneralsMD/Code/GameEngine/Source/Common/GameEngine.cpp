@@ -29,6 +29,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/ActionManager.h"
+#include "Common/ZHPerf.h"
 #include "Common/AudioAffect.h"
 #include "Common/BuildAssistant.h"
 #include "Common/CRCDebug.h"
@@ -866,21 +867,32 @@ DECLARE_PERF_TIMER(GameEngine_update)
 void GameEngine::update()
 {
 	USE_PERF_TIMER(GameEngine_update)
+	ZH_PERF_SCOPE(Frame);
 	{
 		{
 			// VERIFY CRC needs to be in this code block.  Please to not pull TheGameLogic->update() inside this block.
 			VERIFY_CRC
 
-			TheRadar->UPDATE();
+			{
+				ZH_PERF_SCOPE(Radar);
+				TheRadar->UPDATE();
+			}
 
 			/// @todo Move audio init, update, etc, into GameClient update
 
-			TheAudio->UPDATE();
-			TheGameClient->UPDATE();
+			{
+				ZH_PERF_SCOPE(Audio);
+				TheAudio->UPDATE();
+			}
+			{
+				ZH_PERF_SCOPE(Client);
+				TheGameClient->UPDATE();
+			}
 			TheMessageStream->propagateMessages();
 
 			if (TheNetwork != nullptr)
 			{
+				ZH_PERF_SCOPE(Network);
 				TheNetwork->UPDATE();
 			}
 		}
@@ -975,7 +987,10 @@ void GameEngine::execute()
 				}
 			}
 
-			TheFramePacer->update();
+			{
+				ZH_PERF_SCOPE(FrameLimiter);
+				TheFramePacer->update();
+			}
 		}
 
 #ifdef PERF_TIMERS

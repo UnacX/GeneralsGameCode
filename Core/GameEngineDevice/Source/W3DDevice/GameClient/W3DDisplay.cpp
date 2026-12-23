@@ -45,6 +45,7 @@ static void drawFramerateBar();
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/FramePacer.h"
 #include "Common/ThingFactory.h"
+#include "Common/ZHPerf.h"
 #include "Common/GlobalData.h"
 #include "Common/PerfTimer.h"
 #include "Common/FileSystem.h"
@@ -2032,6 +2033,7 @@ AGAIN:
 			{
 				if (TheTerrainRenderObject->getShroud())
 				{
+					ZH_PERF_SCOPE(DrawShroud);
 					TheTerrainRenderObject->getShroud()->render(primaryW3DView->get3DCamera());
 				}
 			}
@@ -2062,6 +2064,7 @@ AGAIN:
 			if (!viewsUpdated)
 				updateViews();
 
+			ZH_PERF_SCOPE(DrawPrepare);
 			TheParticleSystemManager->DRAW();
 
 			if (TheWaterRenderObj && TheGlobalData->m_waterType == 2)
@@ -2107,10 +2110,16 @@ AGAIN:
 					Debug_Statistics::Record_DX8_Polys_And_Vertices(numRenderTargetPolygons,numRenderTargetVertices,ShaderClass::_PresetOpaqueShader);
 
 				// draw all views of the world
-				drawViews();
+				{
+					ZH_PERF_SCOPE(DrawViews);
+					drawViews();
+				}
 
 				// draw the user interface
-				TheInGameUI->DRAW();
+				{
+					ZH_PERF_SCOPE(DrawUI);
+					TheInGameUI->DRAW();
+				}
 
 				TheGameClient->DRAW();
 
@@ -2190,7 +2199,10 @@ AGAIN:
 				}
 #endif
 				// render is all done!
-				WW3D::End_Render();
+				{
+					ZH_PERF_SCOPE(DrawPresent);
+					WW3D::End_Render();
+				}
 			}
 			else
 			{

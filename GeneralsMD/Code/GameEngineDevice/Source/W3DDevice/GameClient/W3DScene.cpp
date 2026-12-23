@@ -37,6 +37,7 @@
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/GameUtility.h"
 #include "Common/GlobalData.h"
+#include "Common/ZHPerf.h"
 #include "Common/PerfTimer.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
@@ -851,9 +852,15 @@ void RTS3DScene::Flush(RenderInfoClass & rinfo)
 
 	//don't draw shadows in this mode because they interfere with destination alpha or are invisible (wireframe)
 	if (m_customPassMode == SCENE_PASS_DEFAULT && Get_Extra_Pass_Polygon_Mode() == EXTRA_PASS_DISABLE)
+	{
+		ZH_PERF_SCOPE(DrawShadows);
 		DoShadows(rinfo, false);	//draw all non-stencil shadows (decals) since they fall under other objects.
+	}
 
-	TheDX8MeshRenderer.Flush();	//draw all non-translucent objects.
+	{
+		ZH_PERF_SCOPE(DrawMeshes);
+		TheDX8MeshRenderer.Flush();	//draw all non-translucent objects.
+	}
 
 	//draw all non-translucent objects which were separated because they are hidden and need custom rendering.
 #ifdef USE_NON_STENCIL_OCCLUSION
@@ -867,11 +874,17 @@ void RTS3DScene::Flush(RenderInfoClass & rinfo)
 	SHD_FLUSH;
 
 	// Draw the trees last so they alpha blend onto everything correctly.
-	DoTrees(rinfo);
+	{
+		ZH_PERF_SCOPE(DrawTrees);
+		DoTrees(rinfo);
+	}
 
 	//don't draw shadows in this mode because they interfere with destination alpha
 	if (m_customPassMode == SCENE_PASS_DEFAULT && Get_Extra_Pass_Polygon_Mode() == EXTRA_PASS_DISABLE)
+	{
+		ZH_PERF_SCOPE(DrawShadows);
 		DoShadows(rinfo, true);	//draw all stencil shadows
+	}
 
 	WW3D::Render_And_Clear_Static_Sort_Lists(rinfo);	//draws things like water
 
@@ -885,7 +898,10 @@ void RTS3DScene::Flush(RenderInfoClass & rinfo)
 		if (m_customPassMode == SCENE_PASS_DEFAULT && Get_Extra_Pass_Polygon_Mode() == EXTRA_PASS_DISABLE)
 			DoParticles(rinfo);	//queue up particles for rendering.
 
-		SortingRendererClass::Flush();	//draw sorted translucent polygons like particles.
+		{
+			ZH_PERF_SCOPE(DrawSorted);
+			SortingRendererClass::Flush();	//draw sorted translucent polygons like particles.
+		}
 	}
 	TheDX8MeshRenderer.Clear_Pending_Delete_Lists();
 }
@@ -984,8 +1000,14 @@ void RTS3DScene::Render(RenderInfoClass & rinfo)
 			//Regular rendering pass with no effects
 			updatePlayerColorPasses();///@todo: this probably doesn't need to be done each frame.
 			updateFixedLightEnvironments(rinfo);
-			Customized_Render(rinfo);
-			Flush(rinfo);
+			{
+				ZH_PERF_SCOPE(DrawSceneCollect);
+				Customized_Render(rinfo);
+			}
+			{
+				ZH_PERF_SCOPE(DrawSceneFlush);
+				Flush(rinfo);
+			}
 		}
 		else if (m_customPassMode == SCENE_PASS_ALPHA_MASK)
 		{
