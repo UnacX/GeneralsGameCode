@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/AudioAffect.h"
+#include "Common/MatchReport.h"
 #include "Common/AudioHandleSpecialValues.h"
 #include "Common/FramePacer.h"
 #include "Common/GameAudio.h"
@@ -4094,6 +4095,8 @@ void ScriptActions::doGiveMoney(const AsciiString& playerName, Int money)
 		m->withdraw(-money);
 	else
 		m->deposit(money);
+
+	MatchReport::freeMoney(player, money);
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -31,6 +31,9 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/CRCDebug.h"
+#if RTS_ZEROHOUR
+#include "Common/MatchReport.h"
+#endif
 #include "Common/FramePacer.h"
 #include "Common/GameAudio.h"
 #include "Common/GameEngine.h"
@@ -266,6 +269,10 @@ void GameLogic::clearGameData( Bool showScoreScreen )
 	// reset the game engine to accept data for a new game
 	if(TheStatsCollector)
 		TheStatsCollector->writeFileEnd();
+
+#if RTS_ZEROHOUR
+	MatchReport::finish();	// before the reset, while the players still exist
+#endif
 
 	TheScriptActions->closeWindows(FALSE); // Close victory or defeat windows.
 

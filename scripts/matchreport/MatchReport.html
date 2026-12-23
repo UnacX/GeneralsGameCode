@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Match report</title>
+<!-- Page template for the match report. The game replaces the marker below with the data of one match
+     (see MatchReport.cpp). Put this file next to the game exe. -->
+<style>
+:root{--bg:#111110;--card:#1a1a19;--ink:#efefef;--mute:#a3a3a0;--line:#31312e}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 20px}
+h1{margin:0;font-size:28px}h2{font-size:17px;margin:0 0 10px}p{margin:0}
+.sub{color:var(--mute);margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px;overflow-x:auto}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:13px}svg text.strong{fill:var(--ink);font-weight:600}
+.grid{stroke:var(--line)}.mark{stroke:var(--mute);stroke-dasharray:3 4}.key{fill:#fff;opacity:.07}
+.line{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 6px 0 0}
+.legend span.item{display:inline-block;margin-right:18px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 0 6px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+ul{margin:0;padding:0;list-style:none}li{display:flex;gap:14px;padding:4px 0}li b{min-width:44px;font-variant-numeric:tabular-nums}
+#tip{color:var(--mute);min-height:24px;font-size:14px}
+</style>
+<main id="page"></main>
+<script>
+const M = /*MATCH_DATA*/null;
+const COLORS = ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+const page = document.getElementById('page');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const num = v => v.toLocaleString('en-US');
+const sum = a => a.reduce((x,y)=>x+y,0);
+
+function render() {
+  const P = M.players;
+  const me = Math.max(0, P.findIndex(p=>p.you));
+  const hasYou = P.some(p=>p.you);
+  // Names: "You", a human's name, or the difficulty of a computer player (numbered when there are more).
+  const seen = {};
+  const names = P.map(p => {
+    if (p.you) return 'You';
+    if (!p.ai) return p.name;
+    seen[p.ai] = (seen[p.ai]||0) + 1;
+    return P.filter(q=>q.ai===p.ai).length > 1 ? `${p.ai} ${seen[p.ai]}` : p.ai;
+  });
+  const color = i => COLORS[i % COLORS.length];
+  const sw = i => `<span class="sw" style="background:${color(i)}"></span>`;
+
+  const times = [], rows = P.map(()=>({}));
+  for (const [t,p,army,money,earned,built,lost,bkill,hasB,free] of M.samples) {
+    if (times[times.length-1] !== t) times.push(t);
+    rows[p][t] = {army,money,earned,built,lost,bkill,hasB,free};
+  }
+  const end = times[times.length-1];
+  const last = P.map((p,i)=>rows[i][end]);
+
+  // Sides: allies are one side.
+  const side = P.map((p,i)=>p.team>=0 ? 't'+p.team : 'p'+i);
+  const sides = [...new Set(side)];
+  const members = s => P.map((p,i)=>i).filter(i=>side[i]===s);
+  const sideName = s => {
+    const m = members(s);
+    if (m.includes(me) && hasYou) return m.length>1 ? 'Your team' : 'You';
+    return m.map(i=>names[i]).join(' and ');
+  };
+  const army = (s,t) => sum(members(s).map(i=>rows[i][t] ? rows[i][t].army : 0));
+  const alive = sides.filter(s=>members(s).some(i=>last[i] && last[i].hasB));
+  const winner = alive.length===1 ? alive[0] : null;
+  const mine = side[me];
+  const strongest = [...sides].sort((a,b)=>army(b,end)-army(a,end))[0];
+  const leader = winner || strongest;
+  const were = s => (s===mine && hasYou) ? 'were' : 'was';
+
+  const title = winner ? `${sideName(winner)} won` : `${sideName(leader)} ${were(leader)} stronger when the match ended`;
+  const who = P.map((p,i)=>`${names[i]} (${p.side})`).join(', ');
+
+  // What decided it: the 30 seconds in which the other sides lost the most value compared with the leader.
+  let best = null;
+  for (const t of times) {
+    const inside = M.losses.filter(l=>l[0]>t && l[0]<=t+30);
+    // Only units count here: a lost building says less about which army won the fight.
+    const swing = sum(inside.filter(l=>!l[3]).map(l=> side[l[1]]===leader ? -l[4] : l[4]));
+    const when = inside.map(l=>l[0]);
+    if (swing>0 && (!best || swing>best.swing)) best = {from:Math.min(...when), to:Math.max(...when), inside, swing};
+  }
+  const listLosses = (inside,i) => {
+    const count = {};
+    inside.filter(l=>l[1]===i).forEach(l=>count[l[2]]=(count[l[2]]||0)+1);
+    return Object.entries(count).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`${c}× ${n}`).join(', ');
+  };
+  let decided = 'No single fight decided this match.';
+  if (best) {
+    const parts = P.map((p,i)=>[i,listLosses(best.inside,i)]).filter(x=>x[1])
+      .map(([i,l])=>`<p>${sw(i)}<b>${esc(names[i])}</b> lost ${esc(l)}.</p>`).join('');
+    decided = `<p>The most important fight was between ${clock(best.from)} and ${clock(best.to)}.</p>${parts}`;
+  }
+
+  // Behind and ahead: your side against the strongest other side at each moment.
+  const rival = t => Math.max(0, ...sides.filter(s=>s!==mine).map(s=>army(s,t)));
+  const diff = times.map(t=>army(mine,t)-rival(t));
+  let turn = null, turnText = '';
+  const endSign = Math.sign(diff[diff.length-1]);
+  if (endSign) {
+    let k = diff.length-1;
+    while (k>0 && Math.sign(diff[k-1])===endSign) k--;
+    turn = times[k];
+    const you = sideName(mine);
+    turnText = endSign<0 ? (hasYou ? 'You fall behind' : `${you} falls behind`)
+                         : (hasYou ? 'You take the lead' : `${you} takes the lead`);
+  }
+
+  // Important moments: first army of each player, the turning point, and the most expensive buildings lost.
+  const moments = [];
+  P.forEach((p,i)=>{ const t = times.find(t=>rows[i][t] && rows[i][t].army>0);
+    if (t!==undefined) moments.push([t, `${names[i]}: first fighting units.`]); });
+  if (turn!==null) moments.push([turn, turnText + '.']);
+  M.losses.filter(l=>l[3]).sort((a,b)=>b[4]-a[4]).slice(0,8)
+    .forEach(l=>moments.push([l[0], `${names[l[1]]} lost a ${l[2]}.`]));
+  moments.sort((a,b)=>a[0]-b[0]);
+
+  // Numbers.
+  const row = (label, values, mark) => {
+    const top = Math.max(...values);
+    return `<tr><td>${label}</td>${values.map(v=>`<td>${mark && v===top && top>0 ? `<b>${num(v)}</b>` : num(v)}</td>`).join('')}</tr>`;
+  };
+  const col = f => P.map((p,i)=>last[i] ? f(last[i],i) : 0);
+  const table = `<table><tr><th></th>${P.map((p,i)=>`<th>${sw(i)}${esc(names[i])}</th>`).join('')}</tr>`
+    + row('Money earned', col(r=>r.earned), true)
+    + row('Free money from the game', col(r=>r.free))
+    + row('Money not spent at the end', col(r=>r.money))
+    + row('Units built', col(r=>r.built), true)
+    + row('Units lost', col(r=>r.lost))
+    + row('Buildings destroyed', col(r=>r.bkill), true) + '</table>';
+
+  // Graph.
+  const W=1000,H=340,L=64,R=20,T=34,B=30;
+  const vmax = Math.max(1000, ...M.samples.map(s=>s[2]));
+  const step = [500,1000,2000,2500,5000,10000,20000,50000,100000].find(s=>vmax/s<=5) || 200000;
+  const top = Math.ceil(vmax/step)*step;
+  const x = t => L+(W-L-R)*t/Math.max(1,end), y = v => T+(H-T-B)*(1-v/top);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Army value over time">`;
+  if (best) svg += `<rect x="${x(best.from)}" y="${T}" width="${x(best.to)-x(best.from)}" height="${H-T-B}" class="key"/>`;
+  for (let v=0; v<=top; v+=step) svg += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`;
+  const tstep = [30,60,120,300,600,900,1800].find(s=>end/s<=10) || 3600;
+  for (let t=0; t<=end; t+=tstep) svg += `<text x="${x(t)}" y="${H-8}" text-anchor="middle">${clock(t)}</text>`;
+  if (turn!==null) svg += `<line x1="${x(turn)}" x2="${x(turn)}" y1="${T-8}" y2="${H-B}" class="mark"/>`
+    + `<text class="strong" x="${x(turn)}" y="${T-14}" text-anchor="${x(turn)>W/2?'end':'start'}">${esc(turnText)}</text>`;
+  P.forEach((p,i)=>{ const pts = times.filter(t=>rows[i][t]).map(t=>`${x(t).toFixed(1)},${y(rows[i][t].army).toFixed(1)}`);
+    svg += `<path class="line" stroke="${color(i)}" d="M${pts.join(' L')}"/>`; });
+  svg += `<line id="cross" class="mark" y1="${T}" y2="${H-B}" style="display:none"/></svg>`;
+
+  page.innerHTML = `<h1>${esc(title)}</h1><p class="sub">${esc(who)}. ${clock(end)} long.</p>
+    <div class="card"><h2>What decided the match</h2>${decided}</div>
+    <div class="card"><h2>Army strength (what the fighting units cost)</h2>
+      <p class="legend">${P.map((p,i)=>`<span class="item">${sw(i)}${esc(names[i])}</span>`).join('')}</p>${svg}
+      <p id="tip">Move the mouse over the graph to see each moment.</p></div>
+    <div class="card"><h2>Numbers</h2>${table}</div>
+    <div class="card"><h2>Important moments</h2><ul>${moments.map(([t,s])=>`<li><b>${clock(t)}</b><span>${esc(s)}</span></li>`).join('')}</ul></div>`;
+
+  const graph = page.querySelector('svg'), cross = document.getElementById('cross'), tip = document.getElementById('tip');
+  graph.addEventListener('mousemove', e => {
+    const box = graph.getBoundingClientRect(), t = ((e.clientX-box.left)/box.width*W-L)/(W-L-R)*end;
+    const near = times.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a);
+    cross.setAttribute('x1',x(near)); cross.setAttribute('x2',x(near)); cross.style.display='';
+    tip.textContent = `${clock(near)}   ` + P.map((p,i)=>`${names[i]} ${num(rows[i][near]?rows[i][near].army:0)}`).join('   ');
+  });
+}
+if (M && M.samples.length) render(); else page.textContent = 'There is no match data in this file.';
+</script>
+</html>

@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/AudioAffect.h"
+#include "Common/MatchReport.h"
 #include "Common/AudioHandleSpecialValues.h"
 #include "Common/BuildAssistant.h"
 #include "Common/CRCDebug.h"
@@ -323,6 +324,7 @@ void GameLogic::destroyAllObjectsImmediate()
 // ------------------------------------------------------------------------------------------------
 GameLogic::~GameLogic()
 {
+	MatchReport::shutdown();
 
 	// clear any object TOC we might have
 	m_objectTOC.clear();
@@ -3797,6 +3799,8 @@ void GameLogic::update()
 	{
 		TheStatsCollector->update();
 	}
+
+	MatchReport::update();
 
 	// Update the Recorder
 	{
