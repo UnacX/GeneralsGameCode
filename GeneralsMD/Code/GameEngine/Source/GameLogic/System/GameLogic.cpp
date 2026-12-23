@@ -3692,6 +3692,10 @@ extern __int64 Total_Load_3D_Assets;
 // ------------------------------------------------------------------------------------------------
 /** Update all objects in the world by invoking their update() methods. */
 // ------------------------------------------------------------------------------------------------
+#if defined(ZH_PATHTEST)
+#include "PathTest.inl"
+#endif
+
 void GameLogic::update()
 {
 	USE_PERF_TIMER(GameLogic_update)
@@ -3733,6 +3737,10 @@ void GameLogic::update()
 	TheGameClient->setFrame(now);
 
 	PROFILER_PLOT("LogicFrame", static_cast<int64_t>(now));
+
+#if defined(ZH_PATHTEST)
+	updatePathTest(now);
+#endif
 
 	// update (execute) scripts
 	{

@@ -62,6 +62,21 @@ else()
 endif()
 
 include(cmake/config.cmake)
+
+# Pathfinding test version. All switches are OFF by default: the game then behaves as before.
+# Every player in a multiplayer match must use a build with the same switches, or the match mismatches.
+option(ZH_ROUTE_FIXES "Use the community pathfinding route fixes (not retail compatible)" OFF)
+option(ZH_ROLLING_TURNS "Vehicles keep rolling through turns (changes game logic)" OFF)
+option(ZH_PATHTEST "Scripted route measurement, for testing only. Never give this build to players." OFF)
+if(ZH_ROUTE_FIXES)
+    add_compile_definitions(RETAIL_COMPATIBLE_PATHFINDING=0)
+endif()
+if(ZH_ROLLING_TURNS)
+    add_compile_definitions(ZH_ROLLING_TURNS=1)
+endif()
+if(ZH_PATHTEST)
+    add_compile_definitions(ZH_PATHTEST=1)
+endif()
 include(cmake/fileinfo.cmake)
 include(cmake/icu.cmake)
 include(cmake/gamespy.cmake)

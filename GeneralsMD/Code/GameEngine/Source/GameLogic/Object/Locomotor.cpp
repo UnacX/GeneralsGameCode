@@ -1259,6 +1259,42 @@ void Locomotor::locoUpdate_moveTowardsPosition(Object* obj, const Coord3D& goalP
 
 }
 
+#if defined(ZH_ROLLING_TURNS)
+// A sharper turn than this is made on the spot (tracks) or slowly (wheels), as before.
+static const Real ROLLING_MAX_TURN_TREADS = 2.0f * PI / 3.0f;	// 120 degrees
+static const Real ROLLING_MAX_TURN_WHEELS = PI / 2.0f;				// 90 degrees
+static const Real ROLLING_MIN_FRACTION = 0.35f;								// of the wanted speed
+
+// Returns TRUE if a vehicle may keep this speed while it turns toward goalPos.
+// Uses only synchronized game state, so all clients get the same answer.
+static Bool canRollThroughTurn(const Object* obj, const Locomotor* loco, const Coord3D& goalPos, Real speed, Real turnRate)
+{
+	if (turnRate <= 0.0f || speed <= 0.0f)
+		return FALSE;
+
+	// Too close to the goal point for this turning circle: the vehicle could circle around it.
+	const Real turnRadius = speed / turnRate;
+	const Real dx = goalPos.x - obj->getPosition()->x;
+	const Real dy = goalPos.y - obj->getPosition()->y;
+	const Real minDist = max(3.0f * turnRadius, 3.0f * PATHFIND_CELL_SIZE_F);
+	if (sqr(dx) + sqr(dy) < sqr(minDist))
+		return FALSE;
+
+	// The ground just ahead of the hull must be drivable.
+	const Real look = speed * (LOGICFRAMES_PER_SECOND / 2) + obj->getGeometryInfo().getMajorRadius();
+	const Coord3D* dir = obj->getUnitDirectionVector2D();
+	for (Int i = 1; i <= 2; ++i)
+	{
+		Coord3D ahead = *obj->getPosition();
+		ahead.x += dir->x * look * i * 0.5f;
+		ahead.y += dir->y * look * i * 0.5f;
+		if (!TheAI->pathfinder()->validMovementTerrain(obj->getLayer(), loco, &ahead))
+			return FALSE;
+	}
+	return TRUE;
+}
+#endif
+
 //-------------------------------------------------------------------------------------------------
 void Locomotor::moveTowardsPositionTreads(Object* obj, PhysicsBehavior *physics, const Coord3D& goalPos, Real onPathDistToGoal, Real desiredSpeed)
 {
@@ -1298,6 +1334,17 @@ void Locomotor::moveTowardsPositionTreads(Object* obj, PhysicsBehavior *physics,
 
 	Real goalSpeed = (1.0f - angleCoeff) * desiredSpeed;
 
+#if defined(ZH_ROLLING_TURNS)
+	// Tracks: the original speed reaches zero at 45 degrees, so the vehicle stops and pivots.
+	// Keep it rolling for turns up to ROLLING_MAX_TURN_TREADS where there is room.
+	const Real absTurn = (Real)WWMath::Fabs( relAngle );
+	if (absTurn < ROLLING_MAX_TURN_TREADS)
+	{
+		const Real rollSpeed = desiredSpeed * max(ROLLING_MIN_FRACTION, 1.0f - absTurn / (PI / 2.0f));
+		if (rollSpeed > goalSpeed && canRollThroughTurn(obj, this, goalPos, rollSpeed, getMaxTurnRate(bdt)))
+			goalSpeed = rollSpeed;
+	}
+#endif
 
 //	if (speed < m_minTurnSpeed)
 //		speed = m_minTurnSpeed;
@@ -1437,6 +1484,16 @@ void Locomotor::moveTowardsPositionWheels(Object* obj, PhysicsBehavior *physics,
 	{
 		if (desiredSpeed>turnSpeed)
 		{
+#if defined(ZH_ROLLING_TURNS)
+			// Wheels: slow down gradually with the angle, not to turn speed at once.
+			const Real absTurn = (Real)WWMath::Fabs( relAngle );
+			Real rollSpeed = turnSpeed;
+			if (!moveBackwards && absTurn < ROLLING_MAX_TURN_WHEELS)
+				rollSpeed += (desiredSpeed - turnSpeed) * (1.0f - (absTurn - SMALL_TURN) / (ROLLING_MAX_TURN_WHEELS - SMALL_TURN));
+			if (rollSpeed > turnSpeed && canRollThroughTurn(obj, this, goalPos, rollSpeed, maxTurnRate))
+				desiredSpeed = rollSpeed;
+			else
+#endif
 			desiredSpeed = turnSpeed;
 		}
 	}
