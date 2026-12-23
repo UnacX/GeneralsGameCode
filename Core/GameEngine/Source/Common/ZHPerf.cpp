@@ -109,7 +109,7 @@ void add(Section section, __int64 ticks)
 	s_sections[section].add(ticks);
 }
 
-void addModule(int nameKey, __int64 ticks)
+void addModuleTime(int nameKey, __int64 ticks)
 {
 	int i;
 	for (i = 0; i < s_moduleCount; ++i)

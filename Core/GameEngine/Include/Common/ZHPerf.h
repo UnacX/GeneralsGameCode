@@ -77,7 +77,7 @@ namespace ZHPerf
 
 	__int64 now();
 	void add(Section section, __int64 ticks);
-	void addModule(int nameKey, __int64 ticks);
+	void addModuleTime(int nameKey, __int64 ticks);
 	void endLogicFrame(unsigned int frame, unsigned int objects, unsigned int particles);
 
 	class Scope
@@ -94,7 +94,7 @@ namespace ZHPerf
 	{
 	public:
 		ModuleScope(int nameKey) : m_nameKey(nameKey), m_start(g_enabled ? now() : 0) {}
-		~ModuleScope() { if (m_start != 0) addModule(m_nameKey, now() - m_start); }
+		~ModuleScope() { if (m_start != 0) addModuleTime(m_nameKey, now() - m_start); }
 	private:
 		int m_nameKey;
 		__int64 m_start;
