@@ -67,6 +67,7 @@
 #include "GameClient/Mouse.h"
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/View.h"
+#include "GameClient/TeamTalk.h"
 #include "GameClient/TerrainVisual.h"
 #include "GameClient/Display.h"
 #include "GameClient/WindowLayout.h"
@@ -3792,6 +3793,8 @@ void InGameUI::postWindowDraw()
 //-------------------------------------------------------------------------------------------------
 void InGameUI::postDraw()
 {
+
+	TeamTalkDraw();
 
 	// render our display strings for the messages if on
 	if( m_messagesOn )

@@ -80,6 +80,9 @@
 #include "GameClient/Mouse.h"
 #include "GameClient/ParticleSys.h"
 #include "GameClient/Shell.h"
+#if RTS_ZEROHOUR
+#include "GameClient/TeamTalk.h"
+#endif
 #include "GameClient/Module/BeaconClientUpdate.h"
 #include "GameClient/LookAtXlat.h"
 
@@ -763,6 +766,14 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			onSelfDestruct(msg);
 			break;
 		}
+#if RTS_ZEROHOUR
+		case GameMessage::MSG_TEAM_TALK:
+		{
+			if (msg->getArgumentCount() >= 2)
+				TeamTalkReceive(msgPlayer, msg->getArgument(0)->integer, msg->getArgument(1)->location);
+			break;
+		}
+#endif
 		case GameMessage::MSG_SET_REPLAY_CAMERA:
 		{
 			onSetReplayCamera(msg);

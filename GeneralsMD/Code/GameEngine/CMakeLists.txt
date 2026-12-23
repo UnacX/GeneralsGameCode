@@ -206,6 +206,7 @@ set(GAMEENGINE_SRC
 #    Include/GameClient/ParabolicEase.h
 #    Include/GameClient/ParticleSys.h
 #    Include/GameClient/PlaceEventTranslator.h
+    Include/GameClient/TeamTalk.h
 #    Include/GameClient/ProcessAnimateWindow.h
 #    Include/GameClient/RadiusDecal.h
 #    Include/GameClient/RayEffect.h
@@ -785,6 +786,7 @@ set(GAMEENGINE_SRC
 #    Source/GameClient/GUI/WindowVideoManager.cpp
 #    Source/GameClient/GUI/WinInstanceData.cpp
     Source/GameClient/InGameUI.cpp
+    Source/GameClient/TeamTalk.cpp
 #    Source/GameClient/Input/Keyboard.cpp
 #    Source/GameClient/Input/Mouse.cpp
 #    Source/GameClient/LanguageFilter.cpp
